@@ -1,0 +1,8 @@
+[package]
+name = "iot-device"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ariel-os = { path = "build/imports/ariel-os/src/ariel-os" }
+ariel-os-boards = { path = "build/imports/ariel-os/src/ariel-os-boards" }

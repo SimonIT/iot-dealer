@@ -1,10 +1,17 @@
-use rocket::{Error, Ignite, Rocket};
+use crate::DbPool;
+use rocket_dyn_templates::{Template, context};
 
 #[get("/")]
-fn index() -> &'static str {
-    "Hello, world!"
+fn index() -> Template {
+    Template::render("index", context! {})
 }
 
-pub(crate) async fn rocket_main() -> Result<Rocket<Ignite>, Error> {
-    rocket::build().mount("/", routes![index]).launch().await
+pub(crate) async fn rocket_main(pool: DbPool) {
+    rocket::build()
+        .mount("/", routes![index])
+        .attach(Template::fairing())
+        .manage(pool)
+        .launch()
+        .await
+        .unwrap();
 }

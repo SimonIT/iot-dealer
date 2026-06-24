@@ -1,23 +1,22 @@
-#![feature(future_join)]
-
 #[macro_use]
 extern crate rocket;
-#[macro_use]
-extern crate rocket_sync_db_pools;
 
 mod coap_server;
 mod web_server;
 
 use crate::coap_server::coap_main;
 use crate::web_server::rocket_main;
-use diesel::connection::SimpleConnection;
+use diesel::SqliteConnection;
 use diesel::r2d2::{ConnectionManager, Pool};
-use diesel::{Connection, SqliteConnection};
+use diesel_migrations::{EmbeddedMigrations, MigrationHarness, embed_migrations};
 use dotenvy::dotenv;
 use std::env;
+
 pub type DbPool = Pool<ConnectionManager<SqliteConnection>>;
 
-#[tokio::main]
+pub const MIGRATIONS: EmbeddedMigrations = embed_migrations!("migrations/");
+
+#[rocket::main]
 async fn main() {
     dotenv().ok();
     let database_url = env::var("DATABASE_URL").expect("DATABASE_URL must be set");
@@ -26,6 +25,13 @@ async fn main() {
     let pool = Pool::builder()
         .build(manager)
         .expect("Failed to create database connection pool");
+
+    let mut conn = pool
+        .get()
+        .expect("Failed to get database connection from pool");
+
+    conn.run_pending_migrations(MIGRATIONS)
+        .expect("Error running migrations");
 
     tokio::join!(rocket_main(pool.clone()), coap_main(pool.clone()),);
 }

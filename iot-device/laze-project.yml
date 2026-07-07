@@ -6,3 +6,6 @@ imports:
 
 apps:
   - name: iot-device
+    selects:
+      - coap-server
+      - ?coap-server-config-unprotected # We'll come back to this!

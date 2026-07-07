@@ -4,13 +4,20 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-types = { path = "../types" }
-wg_netmanager = "0.5.1"
+ciborium = "0.2.2"
+coap = { git = "https://github.com/SimonIT/coap-rs.git", branch = "cbor" }
 ipnet = "2.3"
 rocket = "0.5.1"
-x25519-dalek = { version = "3.0.0-rc.0", features = ["reusable_secrets", "static_secrets", "getrandom"] }
-coap = { git = "https://github.com/SimonIT/coap-rs.git", branch = "cbor" }
-ciborium = "0.2.2"
+types = { path = "../types", features = ["std"] }
+wg_config_file = { git = "https://github.com/SimonIT/wg_config_file.git", features = [
+  "ipnet",
+] }
+wg_netmanager = "0.5.1"
+x25519-dalek = { version = "3.0.0-rc.0", features = [
+  "getrandom",
+  "reusable_secrets",
+  "static_secrets",
+] }
 
 [dependencies.rocket_dyn_templates]
 version = "0.2.0"

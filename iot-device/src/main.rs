@@ -1,3 +1,12 @@
 #![no_main]
 #![no_std]
 
+#[ariel_os::task(autostart)]
+async fn coap_run() {
+    use coap_handler_implementations::{HandlerBuilder, SimpleRendered, new_dispatcher};
+
+    let handler = new_dispatcher()
+        .at(&["connect"], SimpleRendered("Hello from Ariel OS"));
+
+    ariel_os::coap::coap_run(handler).await;
+}

@@ -3,29 +3,22 @@ use coap::{
     Server, UdpCoAPClient,
     router::{
         Router,
-        extract::{Cbor, Path, Query, State},
-        get, post,
+        extract::{Cbor, State},
+        post,
     },
 };
 use diesel::RunQueryDsl;
 use diesel::prelude::*;
 use ip_network::{IpNetworkError, Ipv4Network};
-use serde::{Deserialize, Serialize};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use types::models::IoTDevice;
 use types::schema::iot_devices;
 use types::schema::iot_devices::dsl::iot_devices as iot_devices_dsl;
 use types::schema::iot_devices::{id, reserved_id};
-use types::{ContainerUpRequest, ContainerUpResponse};
+use types::{ContainerUpRequest, ContainerUpResponse, IoTDeviceConnection};
 
 const WG_NETWORK: Result<Ipv4Network, IpNetworkError> =
     Ipv4Network::new(Ipv4Addr::new(10, 42, 0, 0), 24);
-
-#[derive(Debug, Serialize)]
-pub struct IoTDeviceConnection {
-    pub wg_public_key: [u8; 32],
-    pub wg_ip: IpAddr,
-}
 
 async fn challenge_up(
     Cbor(challenge): Cbor<ContainerUpRequest>,
@@ -70,7 +63,8 @@ async fn challenge_up(
     diesel::update(iot_devices_dsl)
         .filter(id.eq_any(device_ids))
         .set(reserved_id.eq(challenge.container_id))
-        .execute(&mut connection);
+        .execute(&mut connection)
+        .expect("TODO: panic message");
 
     // TODO assign iot devices to challenge instance
 
@@ -104,6 +98,8 @@ async fn challenge_up(
         let c = IoTDeviceConnection {
             wg_public_key: challenge.wg,
             wg_ip: IpAddr::from(iot_ip),
+            endpoint_ip: IpAddr::V4(Ipv4Addr::from([192, 168, 188, 53])),
+            endpoint_port: 51820,
         };
 
         let mut data = vec![];

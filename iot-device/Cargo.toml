@@ -6,3 +6,7 @@ edition = "2024"
 [dependencies]
 ariel-os = { path = "build/imports/ariel-os/src/ariel-os" }
 ariel-os-boards = { path = "build/imports/ariel-os/src/ariel-os-boards" }
+coap-handler = "0.2.0"
+coap-handler-implementations = "0.6.1"
+coap-message = "0.3.2"
+types = { path = "../types" }

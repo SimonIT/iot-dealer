@@ -1,3 +1,5 @@
+use alloc::string::String;
+use alloc::vec::Vec;
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
 

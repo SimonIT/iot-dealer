@@ -22,6 +22,7 @@ diesel_migrations = "2"
 dotenvy = "0.15"
 ip_network = { git = "https://github.com/JakubOnderka/ip_network.git" }
 libsqlite3-sys = { version = "0.26.0", features = ["bundled"] }
+minicbor = { version = "2.2.2", features = ["full"] }
 rocket = "0.5.1"
 serde = { version = "1.0.228", features = ["derive"] }
 tokio = { version = "^1.32", features = ["full"] }

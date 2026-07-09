@@ -29,13 +29,13 @@ async fn challenge_up(
         .expect("Failed to get database connection from pool");
 
     let devices = match iot_devices::table
-        .filter(iot_devices::reserved_id.is_not_null())
+        .filter(iot_devices::reserved_id.is_null())
         .limit(challenge.iot_device_number as i64)
         .load::<IoTDevice>(&mut connection)
     {
         Ok(dev) => {
             if dev.len() < challenge.iot_device_number {
-                println!("Not enough devices");
+                println!("Not enough devices: {}", dev.len());
             }
             dev
         }
@@ -102,11 +102,14 @@ async fn challenge_up(
             endpoint_port: 51820,
         };
 
-        let mut data = vec![];
+        let data = minicbor::to_vec(c).unwrap();
 
-        ciborium::into_writer(&c, &mut data).unwrap();
-
-        let _response = UdpCoAPClient::post(&url, data).await.unwrap();
+        tokio::task::spawn(async move {
+            let response = UdpCoAPClient::post(&url, data).await;
+            if let Err(err) = response {
+                println!("Error connecting to device: {:?}", err);
+            }
+        });
     }
 
     // TODO return iot devices
@@ -118,7 +121,7 @@ async fn challenge_up(
 }
 
 pub(crate) async fn coap_main(pool: DbPool) -> () {
-    let addr = "127.0.0.1:5683";
+    let addr = "0.0.0.0:5683";
 
     let router = Router::from_state(pool).route("/challenge_up", post(challenge_up));
 

@@ -5,10 +5,10 @@ edition = "2024"
 
 [dependencies]
 coap-handler-implementations = "0.6.2"
-diesel = "2.3.10"
+diesel = { version = "2.3.10", optional = true }
 minicbor = { version = "2.2.2", features = ["derive"] }
-rocket = "0.5.1"
-serde = { version = "1.0.228", features = ["derive"] }
+rocket = { version = "0.5.1", optional = true }
+serde = { version = "1.0.228", default-features = false, features = ["derive"] }
 
 [features]
-std = []
+std = ["dep:diesel", "dep:rocket"]

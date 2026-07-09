@@ -9,4 +9,6 @@ ariel-os-boards = { path = "build/imports/ariel-os/src/ariel-os-boards" }
 coap-handler = "0.2.0"
 coap-handler-implementations = "0.6.1"
 coap-message = "0.3.2"
+coap-message-utils = "0.3.9"
+coap-numbers = "0.2.6"
 types = { path = "../types" }

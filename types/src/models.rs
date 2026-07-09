@@ -3,10 +3,20 @@ use alloc::vec::Vec;
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
 
-#[derive(Queryable, Selectable, Insertable, Serialize, Deserialize, PartialEq, Debug)]
+#[derive(Queryable, Selectable, Serialize, Deserialize, PartialEq, Debug)]
 #[diesel(table_name = crate::schema::iot_devices)]
 pub struct IoTDevice {
     pub id: i32,
+    pub name: String,
+    pub ip: Vec<u8>,
+    pub wg_ip: Vec<u8>,
+    pub wg: Vec<u8>,
+    pub reserved_id: Option<i32>,
+}
+
+#[derive(Insertable)]
+#[diesel(table_name = crate::schema::iot_devices)]
+pub struct NewIoTDevice {
     pub name: String,
     pub ip: Vec<u8>,
     pub wg_ip: Vec<u8>,

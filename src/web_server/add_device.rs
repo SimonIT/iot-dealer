@@ -5,7 +5,7 @@ use diesel::{RunQueryDsl, insert_into};
 use rocket::State;
 use rocket::form::Form;
 use std::net::IpAddr;
-use types::models::IoTDevice;
+use types::models::NewIoTDevice;
 use types::schema::iot_devices::dsl::iot_devices;
 
 #[derive(FromForm, Debug)]
@@ -16,7 +16,7 @@ struct IoTDeviceForm {
     wg: String,
 }
 
-impl From<IoTDeviceForm> for IoTDevice {
+impl From<IoTDeviceForm> for NewIoTDevice {
     fn from(form: IoTDeviceForm) -> Self {
         let IoTDeviceForm {
             name,
@@ -26,7 +26,6 @@ impl From<IoTDeviceForm> for IoTDevice {
         } = form;
 
         Self {
-            id: -1,
             name,
             ip: ip_to_bytes(ip),
             wg_ip: ip_to_bytes(wg_ip),
@@ -48,7 +47,7 @@ pub(crate) fn new(db: &State<DbPool>, device: Form<IoTDeviceForm>) {
     let mut conn = db
         .get()
         .expect("Failed to get database connection from pool");
-    let device: IoTDevice = device.into_inner().into();
+    let device: NewIoTDevice = device.into_inner().into();
 
     insert_into(iot_devices)
         .values(device)

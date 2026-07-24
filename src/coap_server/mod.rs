@@ -1,4 +1,6 @@
-use crate::DbPool;
+use crate::utils::get_container_by_id;
+use crate::{DbPool, GZCTF_CONF};
+use coap::router::response::{IntoResponse, Response, StatusCode};
 use coap::{
     Server, UdpCoAPClient,
     router::{
@@ -8,10 +10,17 @@ use coap::{
     },
 };
 use diesel::RunQueryDsl;
+use diesel::associations::HasTable;
+use diesel::dsl::insert_into;
 use diesel::prelude::*;
+use gzctf_server_api::apis::configuration::Configuration;
+use gzctf_server_api::apis::game_api::game_extend_container_lifetime;
 use ip_network::{IpNetworkError, Ipv4Network};
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
-use types::models::IoTDevice;
+use std::fmt::format;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, ToSocketAddrs};
+use types::models::{Challenge, Container, IoTDevice};
+use types::schema::challenges;
+use types::schema::container::dsl::container;
 use types::schema::iot_devices;
 use types::schema::iot_devices::dsl::iot_devices as iot_devices_dsl;
 use types::schema::iot_devices::{id, reserved_id};
@@ -21,21 +30,84 @@ const WG_NETWORK: Result<Ipv4Network, IpNetworkError> =
     Ipv4Network::new(Ipv4Addr::new(10, 42, 0, 0), 24);
 
 async fn challenge_up(
-    Cbor(challenge): Cbor<ContainerUpRequest>,
+    Cbor(container_up_request): Cbor<ContainerUpRequest>,
     State(pool): State<DbPool>,
-) -> Cbor<ContainerUpResponse> {
+) -> Response {
+    let hosts = WG_NETWORK.unwrap().hosts().collect::<Vec<_>>();
+
+    let (&[me], remaining) = hosts.split_at(1) else {
+        todo!("Not enough hosts in network");
+    };
+
+    info!("Container IP: {me}");
+
+    let gz_container = get_container_by_id(&container_up_request.container_id)
+        .await
+        .unwrap();
+
+    let container_ip = gz_container.ip.as_ref().unwrap();
+    let container_port = gz_container.port.unwrap();
+
+    // Resolve container ip and port from domain and port
+    let container_host = format!("{}:{}", container_ip, container_port);
+    let address = container_host.to_socket_addrs().unwrap().next().unwrap();
+
     let mut connection = pool
         .get()
         .expect("Failed to get database connection from pool");
 
+    let challenge_id = gz_container.challenge.as_ref().unwrap().id.unwrap();
+
+    insert_into(container)
+        .values(Container {
+            id: container_up_request.container_id.clone(),
+            challenge_id,
+            ip: container_ip.clone(),
+            port: container_port,
+            wg_ip: me.octets().to_vec(),
+            wg: container_up_request.wg.to_vec(),
+        })
+        .execute(&mut connection)
+        .unwrap();
+
+    let challenges = match challenges::table
+        .filter(challenges::id.eq(challenge_id))
+        .load::<Challenge>(&mut connection)
+    {
+        Ok(c) => c,
+        Err(_) => {
+            return Response::new()
+                .set_status_code(StatusCode::ServiceUnavailable)
+                .set_payload(b"Challenge not found".to_vec());
+        }
+    };
+
+    if challenges.is_empty() {
+        warn!(
+            "No iot device information found for container {}",
+            container_up_request.container_id
+        );
+        return Cbor(ContainerUpResponse {
+            iot_devices: vec![],
+            wg_ip: IpAddr::from(WG_NETWORK.unwrap().hosts().next().unwrap()),
+            endpoint: container_host,
+        })
+        .into_response();
+    }
+
+    let challenge = challenges.first().unwrap();
+
     let devices = match iot_devices::table
         .filter(iot_devices::reserved_id.is_null())
-        .limit(challenge.iot_device_number as i64)
+        .limit(challenge.num_iot_devices as i64)
         .load::<IoTDevice>(&mut connection)
     {
         Ok(dev) => {
-            if dev.len() < challenge.iot_device_number {
-                println!("Not enough devices: {}", dev.len());
+            if dev.len() < challenge.num_iot_devices as usize {
+                debug!("Not enough devices: {}", dev.len());
+                return Response::new()
+                    .set_status_code(StatusCode::ServiceUnavailable)
+                    .set_payload(b"Not enough devices".to_vec());
             }
             dev
         }
@@ -47,35 +119,21 @@ async fn challenge_up(
 
     let device_ids: Vec<i32> = devices.iter().map(|device| device.id).collect();
 
-    let hosts = WG_NETWORK.unwrap().hosts().collect::<Vec<_>>();
-
-    let (&[me], remaining) = hosts.split_at(1) else {
-        todo!("Not enough hosts in network");
-    };
-
-    println!("My IP: {me}");
-
-    let (iot_ips, participant_ips) = remaining.split_at(challenge.iot_device_number);
+    let (iot_ips, participant_ips) = remaining.split_at(challenge.num_iot_devices as usize);
 
     println!("IoT IPs: {:?}", iot_ips);
-    println!("Participant IPs: {:?}", participant_ips);
 
     diesel::update(iot_devices_dsl)
         .filter(id.eq_any(device_ids))
-        .set(reserved_id.eq(challenge.container_id))
+        .set(reserved_id.eq(container_up_request.container_id))
         .execute(&mut connection)
         .expect("TODO: panic message");
 
-    // TODO assign iot devices to challenge instance
+    //game_extend_container_lifetime(&GZCTF_CONF, container_up_request.container_id, 1000000000).await;
 
-    // TODO assign wg ip addresses
-
-    // TODO set wireguard key and socket to iot device
-
-    for n in 0..challenge.iot_device_number {
+    for n in 0..challenge.num_iot_devices as usize {
         let device = &devices[n];
         let iot_ip = iot_ips[n];
-        println!("Device: {:?}", device);
 
         let ip = if device.ip.len() == 4 {
             IpAddr::V4(Ipv4Addr::from_octets(
@@ -86,7 +144,7 @@ async fn challenge_up(
                 device.ip.as_slice().try_into().unwrap(),
             ))
         } else {
-            println!(
+            error!(
                 "Invalid IP length for device {}: {:?}",
                 device.id, device.ip
             );
@@ -96,10 +154,9 @@ async fn challenge_up(
         let url = format!("coap://{}:5683/connect", ip);
 
         let c = IoTDeviceConnection {
-            wg_public_key: challenge.wg,
+            wg_public_key: container_up_request.wg,
             wg_ip: IpAddr::from(iot_ip),
-            endpoint_ip: IpAddr::V4(Ipv4Addr::from([192, 168, 188, 53])),
-            endpoint_port: 51820,
+            endpoint: address,
         };
 
         let data = minicbor::to_vec(c).unwrap();
@@ -107,17 +164,17 @@ async fn challenge_up(
         tokio::task::spawn(async move {
             let response = UdpCoAPClient::post(&url, data).await;
             if let Err(err) = response {
-                println!("Error connecting to device: {:?}", err);
+                error!("Error connecting to device: {:?}", err);
             }
         });
     }
 
-    // TODO return iot devices
-
     Cbor(ContainerUpResponse {
         iot_devices: devices,
         wg_ip: IpAddr::from(me),
+        endpoint: container_host,
     })
+    .into_response()
 }
 
 pub(crate) async fn coap_main(pool: DbPool) -> () {

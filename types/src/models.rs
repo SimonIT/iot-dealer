@@ -11,7 +11,7 @@ pub struct IoTDevice {
     pub ip: Vec<u8>,
     pub wg_ip: Vec<u8>,
     pub wg: Vec<u8>,
-    pub reserved_id: Option<i32>,
+    pub reserved_id: Option<String>,
 }
 
 #[derive(Insertable)]
@@ -21,23 +21,24 @@ pub struct NewIoTDevice {
     pub ip: Vec<u8>,
     pub wg_ip: Vec<u8>,
     pub wg: Vec<u8>,
-    pub reserved_id: Option<i32>,
+    pub reserved_id: Option<String>,
 }
 
 #[derive(Queryable, Selectable, Insertable, Serialize, Deserialize, PartialEq, Debug)]
 #[diesel(table_name = crate::schema::challenges)]
-struct Challenge {
-    id: i32,
-    game_id: i32,
+pub struct Challenge {
+    pub id: i32,
+    pub game_id: i32,
+    pub num_iot_devices: i32,
 }
 
 #[derive(Queryable, Selectable, Insertable, Serialize, Deserialize, PartialEq, Debug)]
 #[diesel(table_name = crate::schema::container)]
-struct Container {
-    id: i32,
-    challenge_id: i32,
-    ip: Vec<u8>,
-    port: i32,
-    wg_ip: Vec<u8>,
-    wg: Vec<u8>,
+pub struct Container {
+    pub id: String,
+    pub challenge_id: i32,
+    pub ip: String,
+    pub port: i32,
+    pub wg_ip: Vec<u8>,
+    pub wg: Vec<u8>,
 }

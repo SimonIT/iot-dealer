@@ -6,11 +6,13 @@ edition = "2024"
 [dependencies]
 ciborium = "0.2.2"
 coap = { git = "https://github.com/SimonIT/coap-rs.git", branch = "cbor" }
+gethostname = "1.1.0"
 ipnet = "2.3"
-rocket = "0.5.1"
+log = "0.4.33"
+rocket = { version = "0.5.1", features = ["json"] }
 types = { path = "../types", features = ["std"] }
 wg_config_file = { git = "https://github.com/SimonIT/wg_config_file.git", features = [
-  "ipnet",
+  "ipnet", "wg-quick"
 ] }
 wg_netmanager = "0.5.1"
 x25519-dalek = { version = "3.0.0-rc.0", features = [

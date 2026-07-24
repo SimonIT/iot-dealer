@@ -43,7 +43,7 @@ fn ip_to_bytes(ip: IpAddr) -> Vec<u8> {
 }
 
 #[post("/add-device", data = "<device>")]
-pub(crate) fn new(db: &State<DbPool>, device: Form<IoTDeviceForm>) {
+pub(crate) fn page(db: &State<DbPool>, device: Form<IoTDeviceForm>) {
     let mut conn = db
         .get()
         .expect("Failed to get database connection from pool");

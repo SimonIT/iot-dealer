@@ -2,6 +2,7 @@
 extern crate rocket;
 
 mod coap_server;
+mod utils;
 mod web_server;
 
 use crate::coap_server::coap_main;
@@ -10,11 +11,23 @@ use diesel::SqliteConnection;
 use diesel::r2d2::{ConnectionManager, Pool};
 use diesel_migrations::{EmbeddedMigrations, MigrationHarness, embed_migrations};
 use dotenvy::dotenv;
+use gzctf_server_api::apis::configuration::Configuration;
 use std::env;
+use std::sync::LazyLock;
 
 pub type DbPool = Pool<ConnectionManager<SqliteConnection>>;
 
 pub const MIGRATIONS: EmbeddedMigrations = embed_migrations!("migrations/");
+
+static GZCTF_CONF: LazyLock<Configuration> = LazyLock::new(|| Configuration {
+    base_path: "https://labctf.informatik.uni-bremen.de".to_string(),
+    user_agent: None,
+    client: Default::default(),
+    basic_auth: None,
+    oauth_access_token: None,
+    bearer_access_token: None,
+    api_key: None,
+});
 
 #[rocket::main]
 async fn main() {

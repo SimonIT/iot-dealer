@@ -9,6 +9,7 @@ use crate::models::IoTDevice;
 use alloc::vec::Vec;
 use core::net::IpAddr;
 use serde::{Deserialize, Serialize};
+use std::net::SocketAddr;
 
 #[cfg(feature = "std")]
 pub mod models;
@@ -18,9 +19,9 @@ pub mod schema;
 #[cfg(feature = "std")]
 #[derive(Serialize, Deserialize)]
 pub struct ContainerUpRequest {
-    pub container_id: i32,
+    /// The short docker container id
+    pub container_id: String,
     pub wg: [u8; 32],
-    pub iot_device_number: usize,
 }
 
 #[cfg(feature = "std")]
@@ -28,6 +29,7 @@ pub struct ContainerUpRequest {
 pub struct ContainerUpResponse {
     pub iot_devices: Vec<IoTDevice>,
     pub wg_ip: IpAddr,
+    pub endpoint: String,
 }
 
 #[derive(Serialize, minicbor::Encode, minicbor::Decode)]
@@ -35,13 +37,9 @@ pub struct IoTDeviceConnection {
     #[n(0)]
     pub wg_public_key: [u8; 32],
     #[n(1)]
-    #[cbor(with = "ip_addr_cbor")]
     pub wg_ip: IpAddr,
     #[n(2)]
-    #[cbor(with = "ip_addr_cbor")]
-    pub endpoint_ip: IpAddr,
-    #[n(3)]
-    pub endpoint_port: u16,
+    pub endpoint: SocketAddr,
 }
 
 /// `core::net::IpAddr` has no built-in minicbor support, so it is (de)serialized here as its raw

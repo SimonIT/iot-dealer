@@ -4,14 +4,15 @@ diesel::table! {
     challenges (id) {
         id -> Integer,
         game_id -> Integer,
+        num_iot_devices -> Integer,
     }
 }
 
 diesel::table! {
     container (id) {
-        id -> Integer,
+        id -> Text,
         challenge_id -> Integer,
-        ip -> Binary,
+        ip -> Text,
         port -> Integer,
         wg_ip -> Binary,
         wg -> Binary,
@@ -25,7 +26,7 @@ diesel::table! {
         ip -> Binary,
         wg_ip -> Binary,
         wg -> Binary,
-        reserved_id -> Nullable<Integer>,
+        reserved_id -> Nullable<Text>,
     }
 }
 

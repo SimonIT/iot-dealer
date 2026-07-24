@@ -9,6 +9,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+anyhow = "1.0.103"
 base64 = "0.22.1"
 ciborium = "0.2.2"
 coap = { git = "https://github.com/SimonIT/coap-rs.git", branch = "cbor" }
@@ -20,14 +21,16 @@ diesel = { version = "2", features = [
 diesel-async = "0.9.1"
 diesel_migrations = "2"
 dotenvy = "0.15"
+gzctf-server-api = { git = "https://github.com/SimonIT/GZCTF-Server-API-Rust.git" }
 ip_network = { git = "https://github.com/JakubOnderka/ip_network.git" }
 libsqlite3-sys = { version = "0.26.0", features = ["bundled"] }
+log = "0.4.33"
 minicbor = { version = "2.2.2", features = ["full"] }
 rocket = "0.5.1"
 serde = { version = "1.0.228", features = ["derive"] }
 tokio = { version = "^1.32", features = ["full"] }
 types = { path = "types", features = ["std"] }
-x25519-dalek = "3.0.0-rc.0"
+x25519-dalek = "3.0.0-rc.1"
 
 [dependencies.rocket_dyn_templates]
 version = "0.2.0"

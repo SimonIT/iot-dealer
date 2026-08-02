@@ -1,0 +1,9 @@
+<form>
+<select name="id" id="cars">
+{% for challenge in challenges %}
+  <option value="{{ device.id }}">{{ device.title }}</option>
+{% endfor %}
+</select>
+<input type="number" name="num_iot_devices"/>
+<input type="submit"/>
+</form>

@@ -9,7 +9,7 @@ diesel::table! {
 }
 
 diesel::table! {
-    container (id) {
+    containers (id) {
         id -> Text,
         challenge_id -> Integer,
         ip -> Text,
@@ -24,10 +24,10 @@ diesel::table! {
         id -> Integer,
         name -> Text,
         ip -> Binary,
-        wg_ip -> Binary,
+        wg_ip -> Nullable<Binary>,
         wg -> Binary,
         reserved_id -> Nullable<Text>,
     }
 }
 
-diesel::allow_tables_to_appear_in_same_query!(challenges, container, iot_devices,);
+diesel::allow_tables_to_appear_in_same_query!(challenges, containers, iot_devices,);

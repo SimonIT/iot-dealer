@@ -1,0 +1,5 @@
+<ul>
+{% for container in containers %}
+    <li><a href="container/{{ container.id }}">Container</a></li>
+{% endfor %}
+</ul>

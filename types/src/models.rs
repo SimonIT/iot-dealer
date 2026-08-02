@@ -1,15 +1,16 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 use diesel::{Insertable, Queryable, Selectable};
+use rocket::FromForm;
 use serde::{Deserialize, Serialize};
 
-#[derive(Queryable, Selectable, Serialize, Deserialize, PartialEq, Debug)]
+#[derive(Queryable, Selectable, Serialize, Deserialize, PartialEq, Debug, Clone)]
 #[diesel(table_name = crate::schema::iot_devices)]
 pub struct IoTDevice {
     pub id: i32,
     pub name: String,
     pub ip: Vec<u8>,
-    pub wg_ip: Vec<u8>,
+    pub wg_ip: Option<Vec<u8>>,
     pub wg: Vec<u8>,
     pub reserved_id: Option<String>,
 }
@@ -19,12 +20,10 @@ pub struct IoTDevice {
 pub struct NewIoTDevice {
     pub name: String,
     pub ip: Vec<u8>,
-    pub wg_ip: Vec<u8>,
     pub wg: Vec<u8>,
-    pub reserved_id: Option<String>,
 }
 
-#[derive(Queryable, Selectable, Insertable, Serialize, Deserialize, PartialEq, Debug)]
+#[derive(Queryable, Selectable, Insertable, Serialize, Deserialize, PartialEq, Debug, FromForm)]
 #[diesel(table_name = crate::schema::challenges)]
 pub struct Challenge {
     pub id: i32,
@@ -33,7 +32,7 @@ pub struct Challenge {
 }
 
 #[derive(Queryable, Selectable, Insertable, Serialize, Deserialize, PartialEq, Debug)]
-#[diesel(table_name = crate::schema::container)]
+#[diesel(table_name = crate::schema::containers)]
 pub struct Container {
     pub id: String,
     pub challenge_id: i32,

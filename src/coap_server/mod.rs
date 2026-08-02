@@ -13,14 +13,12 @@ use diesel::RunQueryDsl;
 use diesel::associations::HasTable;
 use diesel::dsl::insert_into;
 use diesel::prelude::*;
-use gzctf_server_api::apis::configuration::Configuration;
-use gzctf_server_api::apis::game_api::game_extend_container_lifetime;
 use ip_network::{IpNetworkError, Ipv4Network};
 use std::fmt::format;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, ToSocketAddrs};
 use types::models::{Challenge, Container, IoTDevice};
 use types::schema::challenges;
-use types::schema::container::dsl::container;
+use types::schema::containers::dsl::containers;
 use types::schema::iot_devices;
 use types::schema::iot_devices::dsl::iot_devices as iot_devices_dsl;
 use types::schema::iot_devices::{id, reserved_id};
@@ -58,7 +56,7 @@ async fn challenge_up(
 
     let challenge_id = gz_container.challenge.as_ref().unwrap().id.unwrap();
 
-    insert_into(container)
+    insert_into(containers)
         .values(Container {
             id: container_up_request.container_id.clone(),
             challenge_id,
@@ -131,46 +129,53 @@ async fn challenge_up(
 
     //game_extend_container_lifetime(&GZCTF_CONF, container_up_request.container_id, 1000000000).await;
 
-    for n in 0..challenge.num_iot_devices as usize {
-        let device = &devices[n];
-        let iot_ip = iot_ips[n];
+    let new_devices = (0..challenge.num_iot_devices as usize)
+        .map_while(|n| {
+            let mut device = devices[n].clone();
+            let iot_ip = iot_ips[n];
 
-        let ip = if device.ip.len() == 4 {
-            IpAddr::V4(Ipv4Addr::from_octets(
-                device.ip.as_slice().try_into().unwrap(),
-            ))
-        } else if device.ip.len() == 16 {
-            IpAddr::V6(Ipv6Addr::from_octets(
-                device.ip.as_slice().try_into().unwrap(),
-            ))
-        } else {
-            error!(
-                "Invalid IP length for device {}: {:?}",
-                device.id, device.ip
-            );
-            continue;
-        };
+            let ip = if device.ip.len() == 4 {
+                IpAddr::V4(Ipv4Addr::from_octets(
+                    device.ip.as_slice().try_into().unwrap(),
+                ))
+            } else if device.ip.len() == 16 {
+                IpAddr::V6(Ipv6Addr::from_octets(
+                    device.ip.as_slice().try_into().unwrap(),
+                ))
+            } else {
+                error!(
+                    "Invalid IP length for device {}: {:?}",
+                    device.id, device.ip
+                );
+                return None;
+            };
 
-        let url = format!("coap://{}:5683/connect", ip);
+            let url = format!("coap://{}:5683/connect", ip);
 
-        let c = IoTDeviceConnection {
-            wg_public_key: container_up_request.wg,
-            wg_ip: IpAddr::from(iot_ip),
-            endpoint: address,
-        };
+            let c = IoTDeviceConnection {
+                wg_public_key: container_up_request.wg,
+                wg_ip: IpAddr::from(iot_ip),
+                wg_port: 51820,
+                endpoint: address,
+            };
 
-        let data = minicbor::to_vec(c).unwrap();
+            let data = minicbor::to_vec(c).unwrap();
 
-        tokio::task::spawn(async move {
-            let response = UdpCoAPClient::post(&url, data).await;
-            if let Err(err) = response {
-                error!("Error connecting to device: {:?}", err);
-            }
-        });
-    }
+            tokio::task::spawn(async move {
+                let response = UdpCoAPClient::post(&url, data).await;
+                if let Err(err) = response {
+                    error!("Error connecting to device: {:?}", err);
+                }
+            });
+
+            // TODO maybe update database
+            device.wg_ip = Some(iot_ip.octets().to_vec());
+            Some(device)
+        })
+        .collect();
 
     Cbor(ContainerUpResponse {
-        iot_devices: devices,
+        iot_devices: new_devices,
         wg_ip: IpAddr::from(me),
         endpoint: container_host,
     })

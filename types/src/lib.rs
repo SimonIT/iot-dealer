@@ -8,8 +8,8 @@ use crate::models::IoTDevice;
 #[cfg(feature = "std")]
 use alloc::vec::Vec;
 use core::net::IpAddr;
+use core::net::SocketAddr;
 use serde::{Deserialize, Serialize};
-use std::net::SocketAddr;
 
 #[cfg(feature = "std")]
 pub mod models;
@@ -37,14 +37,18 @@ pub struct IoTDeviceConnection {
     #[n(0)]
     pub wg_public_key: [u8; 32],
     #[n(1)]
+    #[cbor(with = "ip_addr_cbor")]
     pub wg_ip: IpAddr,
     #[n(2)]
+    pub wg_port: u16,
+    #[n(3)]
+    #[cbor(with = "socket_addr_cbor")]
     pub endpoint: SocketAddr,
 }
 
 /// `core::net::IpAddr` has no built-in minicbor support, so it is (de)serialized here as its raw
 /// octets: 4 bytes for IPv4, 16 bytes for IPv6.
-mod ip_addr_cbor {
+pub mod ip_addr_cbor {
     use core::net::{IpAddr, Ipv4Addr, Ipv6Addr};
     use minicbor::decode::{self, Decoder};
     use minicbor::encode::{self, Encoder, Write};
@@ -76,5 +80,33 @@ mod ip_addr_cbor {
             }
             _ => Err(decode::Error::message("invalid IP address length")),
         }
+    }
+}
+
+mod socket_addr_cbor {
+    use crate::ip_addr_cbor;
+    use core::net::SocketAddr;
+    use minicbor::decode::{self, Decoder};
+    use minicbor::encode::{self, Encoder, Write};
+    use std::net::IpAddr;
+
+    pub fn encode<Ctx, W: Write>(
+        socket: &SocketAddr,
+        e: &mut Encoder<W>,
+        _ctx: &mut Ctx,
+    ) -> Result<(), encode::Error<W::Error>> {
+        let (ip, port) = match socket {
+            SocketAddr::V4(v4) => (IpAddr::V4(*v4.ip()), v4.port()),
+            SocketAddr::V6(v6) => (IpAddr::V6(*v6.ip()), v6.port()),
+        };
+        ip_addr_cbor::encode(&ip, e, _ctx)?;
+        e.u16(port)?;
+        Ok(())
+    }
+
+    pub fn decode<Ctx>(d: &mut Decoder<'_>, _ctx: &mut Ctx) -> Result<SocketAddr, decode::Error> {
+        let ip = ip_addr_cbor::decode(d, _ctx)?;
+        let port = d.u16()?;
+        Ok(SocketAddr::new(ip, port))
     }
 }

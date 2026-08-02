@@ -1,10 +1,8 @@
-use crate::{NETWORK_SIZE, State, WG_INTERFACE};
-use ipnet::IpNet;
-use rocket::serde::{Serialize, json::Json};
-use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
+use crate::{State, WG_INTERFACE};
+use rocket::serde::json::Json;
 use wg_config_file::{ConfigurationFile, ConfigurationFileBuilder, InterfaceBuilder, PeerBuilder};
 use wg_netmanager::{Arch, Architecture};
-use x25519_dalek::{PublicKey, StaticSecret};
+use x25519_dalek::StaticSecret;
 
 #[post("/add_client", data = "<public_key>")]
 fn add_client(state: State, public_key: String) -> Json<ConfigurationFile> {
@@ -18,7 +16,7 @@ fn add_client(state: State, public_key: String) -> Json<ConfigurationFile> {
             .unwrap(),
     );
 
-    let mut server = Arch::get_wg_dev(WG_INTERFACE);
+    let server = Arch::get_wg_dev(WG_INTERFACE);
     let config = challenge_conf.format().as_str();
     server
         .sync_conf(config)

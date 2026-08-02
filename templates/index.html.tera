@@ -7,13 +7,19 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
   </head>
   <body>
-    <h1>IoT Devices</h1>
+    <h1>Games</h1>
+    <ul>
+        {% for game in games %}
+        <li><a href="game/{{ game.id }}">{{ game.title }}</a></li>
+        {% endfor %}
+    </ul>
+    <h1>Free IoT Devices</h1>
     <table class="table">
         <thead>
             <tr>
                 <th>IP</th>
                 <th>Name</th>
-                <th>Aktuelle Netz</th>
+                <th>Public Key</th>
             </tr>
         </thead>
         <tbody>
@@ -21,40 +27,11 @@
                 <tr>
                     <td>{{ device.ip }}</td>
                     <td>{{ device.name }}</td>
-                    <td>{{ device.reserved_id }}</td>
+                    <td>{{ device.wg }}</td>
                 </tr>
             {% endfor %}
         </tbody>
         </table>
-
-              <form action="/add-device" method="post" enctype="multipart/form-data">
-                  <div class="row">
-                    <div class="col">
-                    <label for="iotdevice.name">Name</label>
-                    <input type="text" name="name" id="iotdevice.name"/>
-                    </div>
-                  </div>
-                  <div class="row">
-                    <div class="col">
-                    <label for="iotdevice.ip">IP</label>
-                    <input type="text" name="ip" id="iotdevice.ip"/>
-                    </div>
-                  </div>
-                  <div class="row">
-                    <div class="col">
-                    <label for="iotdevice.wg_ip">WG IP</label>
-                    <input type="text" name="wg_ip" id="iotdevice.wg_ip"/>
-                    </div>
-                  </div>
-                  <div class="row">
-                    <div class="col">
-                    <label for="iotdevice.wg">wg</label>
-                    <input type="text" name="wg" id="iotdevice.wg"/>
-                    </div>
-                  </div>
-                <input type="submit" value="Submit" class="is-full-width" />
-              </form>
-
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
   </body>
 </html>

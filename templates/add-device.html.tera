@@ -1,0 +1,23 @@
+
+
+              <form action="/add-device" method="post" enctype="multipart/form-data">
+                  <div class="row">
+                    <div class="col">
+                    <label for="iotdevice.name">Name</label>
+                    <input type="text" name="name" id="iotdevice.name"/>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div class="col">
+                    <label for="iotdevice.ip">IP</label>
+                    <input type="text" name="ip" id="iotdevice.ip"/>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div class="col">
+                    <label for="iotdevice.wg">wg</label>
+                    <input type="text" name="wg" id="iotdevice.wg"/>
+                    </div>
+                  </div>
+                <input type="submit" value="Submit" class="is-full-width" />
+              </form>

@@ -27,11 +27,12 @@
                 <tr>
                     <td>{{ device.ip }}</td>
                     <td>{{ device.name }}</td>
-                    <td>{{ device.wg }}</td>
+                    <td>{{ device.wg | b64_encode }}</td>
                 </tr>
             {% endfor %}
         </tbody>
         </table>
+        <a href="/add-device" class="btn">Add Device</a>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
   </body>
 </html>

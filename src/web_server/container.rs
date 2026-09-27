@@ -1,4 +1,5 @@
 use crate::DbPool;
+use crate::utils::get_container_by_id;
 use diesel::QueryDsl;
 use diesel::{ExpressionMethods, RunQueryDsl};
 use rocket::State;
@@ -12,16 +13,27 @@ pub(crate) async fn page(container_id: String, db: &State<DbPool>) -> Result<Tem
     let mut conn = db
         .get()
         .expect("Failed to get database connection from pool");
-
     let containers = containers::table
         .filter(containers::id.eq(&container_id))
-        .load::<Container>(&mut conn);
+        .load::<Container>(&mut conn)
+        .unwrap();
 
-    let container = containers;
+    let con = containers.first();
 
     let devices = iot_devices::table
-        .filter(iot_devices::reserved_id.eq(container_id))
-        .load::<IoTDevice>(&mut conn);
+        .filter(iot_devices::reserved_id.eq(&container_id))
+        .load::<IoTDevice>(&mut conn)
+        .unwrap();
 
-    Ok(Template::render("container", context! {}))
+    match get_container_by_id(&container_id).await {
+        Ok(c) => Ok(Template::render(
+            "container",
+            context! {
+                gz_container: c,
+                container: con,
+                devices: devices,
+            },
+        )),
+        Err(e) => Err(Status::NotFound),
+    }
 }

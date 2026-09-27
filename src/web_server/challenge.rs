@@ -16,9 +16,9 @@ pub(crate) async fn page(challenge_id: i32, db: &State<DbPool>) -> Result<Templa
     let c = challenges::table
         .filter(challenges::id.eq(challenge_id))
         .load::<Challenge>(&mut conn)
-        .unwrap()
-        .first()
         .unwrap();
+
+    let cc = c.first().unwrap();
 
     let containers = containers::table
         .filter(containers::challenge_id.eq(challenge_id))
@@ -28,6 +28,7 @@ pub(crate) async fn page(challenge_id: i32, db: &State<DbPool>) -> Result<Templa
     Ok(Template::render(
         "challenge",
         context! {
+            challenge: cc,
             containers: containers,
         },
     ))

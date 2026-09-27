@@ -3,21 +3,28 @@ use anyhow::{Context, Result};
 use gzctf_server_api::apis::Error;
 use gzctf_server_api::apis::admin_api::admin_instances;
 use gzctf_server_api::models::ContainerInstanceModel;
+use log::error;
 use rocket::http::Status;
 use rocket_dyn_templates::Template;
 
 pub fn convert_error<T>(e: Error<T>) -> std::result::Result<Template, Status> {
     let status = match e {
-        Error::ResponseError(ref content) => match content.status.as_u16() {
-            400 => Status::BadRequest,
-            401 => Status::Unauthorized,
-            403 => Status::Forbidden,
-            404 => Status::NotFound,
-            500 => Status::InternalServerError,
-            503 => Status::ServiceUnavailable,
-            _ => Status::InternalServerError,
-        },
-        _ => Status::InternalServerError,
+        Error::ResponseError(ref content) => {
+            error!("{}: {}", content.status, content.content);
+            match content.status.as_u16() {
+                400 => Status::BadRequest,
+                401 => Status::Unauthorized,
+                403 => Status::Forbidden,
+                404 => Status::NotFound,
+                500 => Status::InternalServerError,
+                503 => Status::ServiceUnavailable,
+                _ => Status::InternalServerError,
+            }
+        }
+        _ => {
+            error!("{}", e);
+            Status::InternalServerError
+        }
     };
     Err(status)
 }

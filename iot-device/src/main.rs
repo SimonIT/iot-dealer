@@ -3,10 +3,9 @@
 
 use ariel_os::log::info;
 use coap_handler_implementations::{DeleteRenderable, PostRenderable, with_delete, with_post};
+use coap_handler_implementations::TypeHandler;
 use coap_message_utils::Error;
 use types::IoTDeviceConnection;
-use core::cell::Cell;
-use coap_handler_implementations::{TypeHandler, TypeRenderable};
 
 /// Handles the CBOR-encoded [`IoTDeviceConnection`] payload sent by the dealer to `/connect`
 /// and reacts to its contents (WireGuard key, tunnel/endpoint addresses and port).

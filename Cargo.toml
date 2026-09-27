@@ -26,6 +26,7 @@ ip_network = { git = "https://github.com/JakubOnderka/ip_network.git" }
 libsqlite3-sys = { version = "0.26.0", features = ["bundled"] }
 log = "0.4.33"
 minicbor = { version = "2.2.2", features = ["full"] }
+reqwest = { version = "*", features = ["cookies"]}
 rocket = "0.5.1"
 serde = { version = "1.0.228", features = ["derive"] }
 tokio = { version = "^1.32", features = ["full"] }

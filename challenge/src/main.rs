@@ -7,15 +7,17 @@ use coap::UdpCoAPClient;
 use coap::request::MessageClass;
 use coap_lite::ResponseType;
 use gethostname::gethostname;
-use ipnet::{IpNet, Ipv4Net};
+use ipnet::{IpNet, Ipv4AddrRange, Ipv4Net};
 use rocket::config::Config;
 use rocket::tokio;
 use rocket::tokio::sync::Mutex;
 use rocket::tokio::time::sleep;
 use rocket_dyn_templates::{Template, context};
+use std::collections::HashSet;
+use std::env;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::path::PathBuf;
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 use types::{ContainerUpRequest, ContainerUpResponse};
 use wg_config_file::{ConfigurationFile, ConfigurationFileBuilder, InterfaceBuilder, PeerBuilder};
@@ -26,9 +28,19 @@ struct State {
     public_key: PublicKey,
     container_endpoint: Option<String>,
     conf: Option<ConfigurationFile>,
+    net: Option<Ipv4Net>,
+    /// Remaining host addresses in `net` not yet handed to a peer.
+    client_ip_pool: Option<Ipv4AddrRange>,
+    /// Host addresses in `net` already claimed by the server itself or the initial IoT device peers.
+    reserved_client_ips: HashSet<Ipv4Addr>,
 }
 
-const WG_INTERFACE: &str = "wg0"; // Konfigurierbar?
+type SharedState = Arc<Mutex<State>>;
+
+const WG_INTERFACE: &str = "wg0";
+
+const DISTRIBUTION_HOST: LazyLock<String> =
+    LazyLock::new(|| env::var("DISTRIBUTION_HOST").expect("DISTRIBUTION_HOST must be set"));
 
 fn template_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("templates")
@@ -46,23 +58,31 @@ fn index() -> Template {
     )
 }
 
-const URL: &str = "coap://127.0.0.1:5683/challenge_up"; // TODO config
-
 const NETWORK_SIZE: u8 = 24;
 
 static CONTAINER_ID: LazyLock<String> = LazyLock::new(|| gethostname().into_string().unwrap());
 
-async fn reservation(secret: StaticSecret, mut state: &mut State) -> () {
+async fn reservation(secret: StaticSecret, state: SharedState) {
     loop {
+        let public_key = {
+            let state = state.lock().await;
+            state.public_key
+        };
+
         let message = ContainerUpRequest {
             container_id: CONTAINER_ID.clone(),
-            wg: state.public_key.to_bytes(),
+            wg: public_key.to_bytes(),
         };
         let mut data = vec![];
 
         ciborium::into_writer(&message, &mut data).unwrap();
 
-        let _response = match UdpCoAPClient::post(URL, data).await {
+        let _response = match UdpCoAPClient::post(
+            &format!("coap://{:?}:5683/challenge_up", DISTRIBUTION_HOST),
+            data,
+        )
+        .await
+        {
             Ok(response) => response,
             Err(err) => {
                 println!("coap error: {:?} retrying...", err);
@@ -79,8 +99,6 @@ async fn reservation(secret: StaticSecret, mut state: &mut State) -> () {
         let response: ContainerUpResponse =
             ciborium::from_reader(_response.message.payload.as_slice()).expect("REASON");
 
-        state.get_mut().container_endpoint = Some(response.endpoint);
-
         let mut server = Arch::get_wg_dev(WG_INTERFACE);
         let check = server.check_device().unwrap();
         if !check {
@@ -88,14 +106,14 @@ async fn reservation(secret: StaticSecret, mut state: &mut State) -> () {
         }
         let (ip, net) = match response.wg_ip {
             IpAddr::V4(ip) => (ip, Ipv4Net::new(ip, NETWORK_SIZE).unwrap()),
-            IpAddr::V6(ip) => {
+            IpAddr::V6(_ip) => {
                 error!("IPv6 not supported");
                 // What to do with ipv6?
                 todo!();
             }
         };
         server.set_ip(&ip, &net).unwrap();
-        let conf = &ConfigurationFileBuilder::default()
+        let conf = ConfigurationFileBuilder::default()
             .interface(
                 InterfaceBuilder::default()
                     .private_key(secret)
@@ -123,7 +141,17 @@ async fn reservation(secret: StaticSecret, mut state: &mut State) -> () {
             )
             .build()
             .unwrap();
-        state.get_mut().conf = Some(conf.clone());
+        let mut reserved_client_ips: HashSet<Ipv4Addr> = conf
+            .peers()
+            .iter()
+            .flat_map(|p| p.allowed_ips().iter())
+            .filter_map(|ip_net| match ip_net {
+                IpNet::V4(v4) => Some(v4.addr()),
+                IpNet::V6(_) => None,
+            })
+            .collect();
+        reserved_client_ips.insert(ip);
+
         let conf_file = conf.format();
         server.set_conf(&conf_file).unwrap_or_else(|_| {
             panic!(
@@ -134,6 +162,20 @@ async fn reservation(secret: StaticSecret, mut state: &mut State) -> () {
         if !server.check_device().unwrap() {
             panic!("Something wrong with the device");
         }
+
+        // `WireguardDevice` is not Send. Ensure it is dropped before the
+        // async mutex is awaited below.
+        drop(server);
+
+        {
+            let mut state = state.lock().await;
+            state.container_endpoint = Some(response.endpoint);
+            state.conf = Some(conf);
+            state.net = Some(net);
+            state.client_ip_pool = Some(net.hosts());
+            state.reserved_client_ips = reserved_client_ips;
+        }
+
         break;
     }
 }
@@ -142,14 +184,19 @@ async fn reservation(secret: StaticSecret, mut state: &mut State) -> () {
 async fn rocket() -> _ {
     let secret_key = StaticSecret::random();
     let public_key = PublicKey::from(&secret_key);
-    let mut state = State {
+    let state = Arc::new(Mutex::new(State {
         public_key,
         container_endpoint: None,
         conf: None,
-    };
-    tokio::task::spawn(reservation(secret_key, &mut state));
+        net: None,
+        client_ip_pool: None,
+        reserved_client_ips: HashSet::new(),
+    }));
+
+    tokio::task::spawn(reservation(secret_key, Arc::clone(&state)));
+
     rocket::custom(Config::figment().merge(("template_dir", template_root())))
-        .mount("/", routes![index])
+        .mount("/", routes![index, add_client::add_client])
         .attach(Template::fairing())
         .manage(state)
 }

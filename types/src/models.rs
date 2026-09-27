@@ -27,6 +27,7 @@ pub struct NewIoTDevice {
 #[diesel(table_name = crate::schema::challenges)]
 pub struct Challenge {
     pub id: i32,
+    #[field(default = 0)]
     pub game_id: i32,
     pub num_iot_devices: i32,
 }

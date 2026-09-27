@@ -1,0 +1,29 @@
+Container
+
+Team:
+
+{% if container %}
+Connection Information
+WG IP {{ container.wg_ip }}
+WG Pub Key {{ container.wg | b64_encode }}
+{% endif %}
+
+Conntected IoT Devices
+<table class="table">
+        <thead>
+            <tr>
+                <th>IP</th>
+                <th>Name</th>
+                <th>Public Key</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for device in devices %}
+                <tr>
+                    <td>{{ device.ip }}</td>
+                    <td>{{ device.name }}</td>
+                    <td>{{ device.wg | b64_encode }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        </table>

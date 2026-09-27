@@ -1,5 +1,5 @@
 use crate::utils::get_container_by_id;
-use crate::{DbPool, GZCTF_CONF};
+use crate::{DbPool, INSTANCE_QUEUE};
 use coap::router::response::{IntoResponse, Response, StatusCode};
 use coap::{
     Server, UdpCoAPClient,
@@ -10,11 +10,9 @@ use coap::{
     },
 };
 use diesel::RunQueryDsl;
-use diesel::associations::HasTable;
 use diesel::dsl::insert_into;
 use diesel::prelude::*;
 use ip_network::{IpNetworkError, Ipv4Network};
-use std::fmt::format;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, ToSocketAddrs};
 use types::models::{Challenge, Container, IoTDevice};
 use types::schema::challenges;
@@ -27,10 +25,22 @@ use types::{ContainerUpRequest, ContainerUpResponse, IoTDeviceConnection};
 const WG_NETWORK: Result<Ipv4Network, IpNetworkError> =
     Ipv4Network::new(Ipv4Addr::new(10, 42, 0, 0), 24);
 
+const COAP_PORT: u16 = 5683;
+
 async fn challenge_up(
     Cbor(container_up_request): Cbor<ContainerUpRequest>,
     State(pool): State<DbPool>,
 ) -> Response {
+    let gz_container = match get_container_by_id(&container_up_request.container_id).await {
+        Ok(container) => container,
+        Err(err) => {
+            error!("Failed to get container by id: {}", err);
+            return Response::new()
+                .set_status_code(StatusCode::NotFound)
+                .set_payload(b"Container not found".to_vec());
+        }
+    };
+
     let hosts = WG_NETWORK.unwrap().hosts().collect::<Vec<_>>();
 
     let (&[me], remaining) = hosts.split_at(1) else {
@@ -39,11 +49,7 @@ async fn challenge_up(
 
     info!("Container IP: {me}");
 
-    let gz_container = get_container_by_id(&container_up_request.container_id)
-        .await
-        .unwrap();
-
-    let container_ip = gz_container.ip.as_ref().unwrap();
+    let container_ip = gz_container.ip.unwrap();
     let container_port = gz_container.port.unwrap();
 
     // Resolve container ip and port from domain and port
@@ -56,17 +62,25 @@ async fn challenge_up(
 
     let challenge_id = gz_container.challenge.as_ref().unwrap().id.unwrap();
 
-    insert_into(containers)
+    match insert_into(containers)
         .values(Container {
             id: container_up_request.container_id.clone(),
             challenge_id,
-            ip: container_ip.clone(),
+            ip: container_ip,
             port: container_port,
             wg_ip: me.octets().to_vec(),
             wg: container_up_request.wg.to_vec(),
         })
         .execute(&mut connection)
-        .unwrap();
+    {
+        Ok(_) => (),
+        Err(e) => {
+            error!("Failed to insert container: {}", e);
+            return Response::new()
+                .set_status_code(StatusCode::ServiceUnavailable)
+                .set_payload(b"Failed to insert container".to_vec());
+        }
+    }
 
     let challenges = match challenges::table
         .filter(challenges::id.eq(challenge_id))
@@ -80,22 +94,23 @@ async fn challenge_up(
         }
     };
 
-    if challenges.is_empty() {
-        warn!(
-            "No iot device information found for container {}",
-            container_up_request.container_id
-        );
-        return Cbor(ContainerUpResponse {
-            iot_devices: vec![],
-            wg_ip: IpAddr::from(WG_NETWORK.unwrap().hosts().next().unwrap()),
-            endpoint: container_host,
-        })
-        .into_response();
-    }
+    let challenge = match challenges.first() {
+        Some(c) => c,
+        None => {
+            warn!(
+                "No iot device information found for container {}",
+                container_up_request.container_id
+            );
+            return Cbor(ContainerUpResponse {
+                iot_devices: vec![],
+                wg_ip: IpAddr::from(WG_NETWORK.unwrap().hosts().next().unwrap()),
+                endpoint: container_host,
+            })
+            .into_response();
+        }
+    };
 
-    let challenge = challenges.first().unwrap();
-
-    let devices = match iot_devices::table
+    let mut devices = match iot_devices::table
         .filter(iot_devices::reserved_id.is_null())
         .limit(challenge.num_iot_devices as i64)
         .load::<IoTDevice>(&mut connection)
@@ -119,15 +134,13 @@ async fn challenge_up(
 
     let (iot_ips, participant_ips) = remaining.split_at(challenge.num_iot_devices as usize);
 
-    println!("IoT IPs: {:?}", iot_ips);
+    debug!("IoT IPs: {:?}", iot_ips);
 
-    diesel::update(iot_devices_dsl)
-        .filter(id.eq_any(device_ids))
-        .set(reserved_id.eq(container_up_request.container_id))
-        .execute(&mut connection)
+    devices = diesel::update(iot_devices_dsl)
+        .filter(id.eq_any(&device_ids))
+        .set(reserved_id.eq(&container_up_request.container_id))
+        .get_results(&mut connection)
         .expect("TODO: panic message");
-
-    //game_extend_container_lifetime(&GZCTF_CONF, container_up_request.container_id, 1000000000).await;
 
     let new_devices = (0..challenge.num_iot_devices as usize)
         .map_while(|n| {
@@ -173,6 +186,11 @@ async fn challenge_up(
             Some(device)
         })
         .collect();
+
+    INSTANCE_QUEUE
+        .lock()
+        .unwrap()
+        .push_back(container_up_request.container_id);
 
     Cbor(ContainerUpResponse {
         iot_devices: new_devices,

@@ -5,18 +5,19 @@ edition = "2024"
 
 [dependencies]
 ciborium = "0.2.2"
-coap = { git = "https://github.com/SimonIT/coap-rs.git", branch = "cbor" }
+coap = { git = "https://github.com/Covertness/coap-rs.git" }
 coap-lite = "0.13.3"
 gethostname = "1.1.0"
-ipnet = "2.3"
+ipnet = "2.12.1"
 log = "0.4.33"
 rocket = { version = "0.5.1", features = ["json"] }
 types = { path = "../types", features = ["std"] }
 wg_config_file = { git = "https://github.com/SimonIT/wg_config_file.git", features = [
-  "ipnet", "wg-quick"
+  "ipnet",
+  "wg-quick",
 ] }
 wg_netmanager = "0.5.1"
-x25519-dalek = { version = "3.0.0-rc.0", features = [
+x25519-dalek = { version = "3.0.0", features = [
   "getrandom",
   "reusable_secrets",
   "static_secrets",

@@ -88,7 +88,7 @@ mod socket_addr_cbor {
     use core::net::SocketAddr;
     use minicbor::decode::{self, Decoder};
     use minicbor::encode::{self, Encoder, Write};
-    use std::net::IpAddr;
+    use core::net::IpAddr;
 
     pub fn encode<Ctx, W: Write>(
         socket: &SocketAddr,

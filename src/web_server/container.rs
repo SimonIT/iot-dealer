@@ -9,7 +9,7 @@ use types::models::{Container, IoTDevice};
 use types::schema::{containers, iot_devices};
 
 #[get("/container/<container_id>")]
-pub(crate) async fn page(container_id: String, db: &State<DbPool>) -> Result<Template, Status> {
+pub(crate) async fn page(container_id: &str, db: &State<DbPool>) -> Result<Template, Status> {
     let mut conn = db
         .get()
         .expect("Failed to get database connection from pool");

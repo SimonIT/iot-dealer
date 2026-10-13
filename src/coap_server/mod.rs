@@ -34,7 +34,10 @@ async fn challenge_up(
     let gz_container = match get_container_by_id(&container_up_request.container_id).await {
         Ok(container) => container,
         Err(err) => {
-            error!("Failed to get container by id: {}", err);
+            error!(
+                "Failed to get container by id {} : {}",
+                container_up_request.container_id, err
+            );
             return Response::new()
                 .set_status_code(StatusCode::NotFound)
                 .set_payload(b"Container not found".to_vec());

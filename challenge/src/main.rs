@@ -124,7 +124,6 @@ async fn reservation(secret: StaticSecret, state: SharedState) {
             .interface(
                 InterfaceBuilder::default()
                     .private_key(secret)
-                    .address(vec![IpNet::V4(net)])
                     .listen_port(80)
                     .build()
                     .unwrap(),
@@ -160,10 +159,10 @@ async fn reservation(secret: StaticSecret, state: SharedState) {
         reserved_client_ips.insert(ip);
 
         let conf_file = conf.format();
-        server.set_conf(&conf_file).unwrap_or_else(|_| {
+        server.set_conf(&conf_file).unwrap_or_else(|e| {
             panic!(
-                "Something wrong with the configuration file:\n{}",
-                conf_file
+                "Something went wrong: {:?}\n\nThe configuration file:\n{}",
+                e, conf_file
             )
         });
         if !server.check_device().unwrap() {

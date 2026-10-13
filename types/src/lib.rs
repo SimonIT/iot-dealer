@@ -85,10 +85,10 @@ pub mod ip_addr_cbor {
 
 mod socket_addr_cbor {
     use crate::ip_addr_cbor;
+    use core::net::IpAddr;
     use core::net::SocketAddr;
     use minicbor::decode::{self, Decoder};
     use minicbor::encode::{self, Encoder, Write};
-    use core::net::IpAddr;
 
     pub fn encode<Ctx, W: Write>(
         socket: &SocketAddr,

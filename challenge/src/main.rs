@@ -42,6 +42,8 @@ const WG_INTERFACE: &str = "wg0";
 const DISTRIBUTION_HOST: LazyLock<String> =
     LazyLock::new(|| env::var("DISTRIBUTION_HOST").expect("DISTRIBUTION_HOST must be set"));
 
+const COAP_PORT: u16 = 5683;
+
 fn template_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("templates")
 }
@@ -77,22 +79,27 @@ async fn reservation(secret: StaticSecret, state: SharedState) {
 
         ciborium::into_writer(&message, &mut data).unwrap();
 
-        let _response = match UdpCoAPClient::post(
-            &format!("coap://{:?}:5683/challenge_up", DISTRIBUTION_HOST),
-            data,
-        )
-        .await
-        {
+        let url = &format!(
+            "coap://{}:{}/challenge_up",
+            DISTRIBUTION_HOST.as_str(),
+            COAP_PORT
+        );
+
+        let _response = match UdpCoAPClient::post(url, data).await {
             Ok(response) => response,
             Err(err) => {
-                println!("coap error: {:?} retrying...", err);
+                error!("coap error: {:?} retrying...", err);
                 sleep(Duration::from_secs(10)).await;
                 continue;
             }
         };
 
         if _response.message.header.code != MessageClass::Response(ResponseType::Content) {
-            error!("No successful response");
+            error!(
+                "No successful response: {:?}",
+                _response.message.header.code
+            );
+            sleep(Duration::from_secs(10)).await;
             continue;
         }
 

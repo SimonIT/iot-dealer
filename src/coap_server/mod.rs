@@ -25,7 +25,7 @@ use types::{ContainerUpRequest, ContainerUpResponse, IoTDeviceConnection};
 const WG_NETWORK: Result<Ipv4Network, IpNetworkError> =
     Ipv4Network::new(Ipv4Addr::new(10, 42, 0, 0), 24);
 
-const COAP_PORT: u16 = 5683;
+pub(crate) const COAP_PORT: u16 = 5683;
 
 async fn challenge_up(
     Cbor(container_up_request): Cbor<ContainerUpRequest>,
@@ -163,7 +163,7 @@ async fn challenge_up(
                 return None;
             };
 
-            let url = format!("coap://{}:5683/connect", ip);
+            let url = format!("coap://{}:{}/connect", ip, COAP_PORT);
 
             let c = IoTDeviceConnection {
                 wg_public_key: container_up_request.wg,

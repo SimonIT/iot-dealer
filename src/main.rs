@@ -5,7 +5,7 @@ mod coap_server;
 mod utils;
 mod web_server;
 
-use crate::coap_server::coap_main;
+use crate::coap_server::{COAP_PORT, coap_main};
 use crate::web_server::rocket_main;
 use coap::UdpCoAPClient;
 use diesel::r2d2::{ConnectionManager, Pool};
@@ -108,7 +108,7 @@ async fn instance_alive_check(pool: DbPool) {
                         continue;
                     }
                 };
-                let url = format!("coap://{}:5683/disconnect", ip);
+                let url = format!("coap://{}:{}/disconnect", ip, COAP_PORT);
                 if let Err(e) = UdpCoAPClient::delete(&url).await {
                     error!("Failed to disconnect device {}: {}", d.id, e);
                 }

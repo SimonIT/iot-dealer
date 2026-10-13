@@ -15,6 +15,7 @@ use embassy_futures::select::{Either, select};
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::signal::Signal;
 use embassy_wireguard::config::{PublicKey, StaticSecret};
+use embassy_wireguard::{ClockDuration, WallClock, set_wall_clock};
 use types::IoTDeviceConnection;
 
 /// The private key of this device. Its public key is logged on boot and has to be registered in
@@ -37,6 +38,15 @@ enum Command {
 
 /// Commands from the CoAP handlers to [`wireguard_task`]. A newer command replaces a pending one.
 static WG_COMMAND: Signal<CriticalSectionRawMutex, Command> = Signal::new();
+
+/// Time source for boringtun, which panics on its first `Instant::now()` without one.
+struct ArielClock;
+
+impl WallClock for ArielClock {
+    fn now(&mut self) -> ClockDuration {
+        ClockDuration::from_micros(ariel_os::time::Instant::now().as_micros())
+    }
+}
 
 fn private_key() -> StaticSecret {
     StaticSecret::from(WG_PRIVATE_KEY)
@@ -142,6 +152,9 @@ async fn wireguard_task() {
         "WireGuard public key: {}",
         core::str::from_utf8(&public_key).unwrap()
     );
+
+    static CLOCK: StaticCell<ArielClock> = StaticCell::new();
+    set_wall_clock(CLOCK.init(ArielClock));
 
     let spawner = unsafe { asynch::Spawner::for_current_executor().await };
     let stack = net::network_stack().await.unwrap();

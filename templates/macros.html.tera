@@ -1,0 +1,25 @@
+{# Helpers for forms backed by Rocket's `Contextual` form context, serialized as `form`. #}
+
+{% macro invalid(form, name) %}{% if form.errors[name] %} is-invalid{% endif %}{% endmacro invalid %}
+
+{% macro value(form, name) %}{% if form.values[name] %}{{ form.values[name] | first }}{% endif %}{% endmacro value %}
+
+{% macro errors(form, name) %}
+{% if form.errors[name] %}
+{% for error in form.errors[name] %}
+<div class="invalid-feedback">{{ error.msg }}</div>
+{% endfor %}
+{% endif %}
+{% endmacro errors %}
+
+{% macro form_errors(form) %}
+{% for error in form.form_errors %}
+<div class="alert alert-danger">{{ error.msg }}</div>
+{% endfor %}
+{% endmacro form_errors %}
+
+{# Placeholder until the script in base formats it, and for unknown times. #}
+{% macro timestamp(value) %}{% if value %}<time data-timestamp="{{ value }}">{{ value }}</time>{% else %}-{% endif %}{% endmacro timestamp %}
+
+{# The stored stop time, or GZ::CTF's planned stop time while the container is still running. #}
+{% macro stop_time(container, instance) %}{% if container.stopped_at %}{{ self::timestamp(value=container.stopped_at) }}{% elif instance and instance.expectStopAt %}{{ self::timestamp(value=instance.expectStopAt) }} <span class="text-dimmed small">(planned)</span>{% else %}-{% endif %}{% endmacro stop_time %}

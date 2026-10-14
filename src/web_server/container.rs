@@ -25,15 +25,18 @@ pub(crate) async fn page(container_id: &str, db: &State<DbPool>) -> Result<Templ
         .load::<IoTDevice>(&mut conn)
         .unwrap();
 
-    match get_container_by_id(&container_id).await {
-        Ok(c) => Ok(Template::render(
-            "container",
-            context! {
-                gz_container: c,
-                container: con,
-                devices: devices,
-            },
-        )),
-        Err(e) => Err(Status::NotFound),
+    // Stopped containers are gone from GZ::CTF but still known from the database.
+    let gz_container = get_container_by_id(&container_id).await.ok();
+    if gz_container.is_none() && con.is_none() {
+        return Err(Status::NotFound);
     }
+
+    Ok(Template::render(
+        "container",
+        context! {
+            gz_container: gz_container,
+            container: con,
+            devices: devices,
+        },
+    ))
 }

@@ -1,7 +1,49 @@
-IoT Device Number {{ challenge.num_iot_devices }}
+{% extends "base" %}
+{% import "macros" as macros %}
 
-<ul>
-{% for container in containers %}
-    <li><a href="/container/{{ container.id }}">Container</a></li>
-{% endfor %}
-</ul>
+{% block title %}Challenge {{ challenge.id }}{% endblock title %}
+
+{% block content %}
+<a class="back-link d-inline-block mb-3" href="/game/{{ challenge.game_id }}">&larr; Game #{{ challenge.game_id }}</a>
+<section class="mb-4">
+  <h1 class="page-title h2 mb-2">Challenge <span class="accent">#{{ challenge.id }}</span></h1>
+  <span class="badge badge-brand">{{ challenge.num_iot_devices }} IoT device(s) per container</span>
+</section>
+
+<section class="paper p-4">
+  <h2 class="paper-title mb-3">Containers</h2>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Container</th>
+          <th>Endpoint</th>
+          <th>Status</th>
+          <th>Started</th>
+          <th>Stopped</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for container in containers %}
+        {% set instance = container.1 %}
+        <tr>
+          <td><a href="/container/{{ container.0.id }}">{{ container.0.id | truncate(length=12, end="") }}</a></td>
+          <td>{{ container.0.ip }}:{{ container.0.port }}</td>
+          {% if instance and not container.0.stopped_at %}
+          <td><span class="badge badge-brand">Running</span></td>
+          {% else %}
+          <td><span class="badge badge-stopped">Stopped</span></td>
+          {% endif %}
+          <td>{{ macros::timestamp(value=container.0.started_at) }}</td>
+          <td>{{ macros::stop_time(container=container.0, instance=instance) }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="empty">No containers yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock content %}

@@ -3,7 +3,9 @@ use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use diesel::{RunQueryDsl, insert_into};
 use rocket::State;
-use rocket::form::Form;
+use rocket::form::{self, Context, Contextual, Form};
+use rocket::http::Status;
+use rocket::response::Redirect;
 use rocket_dyn_templates::{Template, context};
 use std::net::IpAddr;
 use types::models::NewIoTDevice;
@@ -11,9 +13,18 @@ use types::schema::iot_devices::dsl::iot_devices;
 
 #[derive(FromForm, Debug)]
 struct IoTDeviceForm {
+    #[field(validate = len(1..))]
     name: String,
     ip: IpAddr,
+    #[field(validate = wireguard_key())]
     wg: String,
+}
+
+fn wireguard_key<'v>(key: &str) -> form::Result<'v, ()> {
+    match BASE64_STANDARD.decode(key.as_bytes()) {
+        Ok(bytes) if bytes.len() == 32 => Ok(()),
+        _ => Err(form::Error::validation("must be a base64 encoded WireGuard public key").into()),
+    }
 }
 
 impl From<IoTDeviceForm> for NewIoTDevice {
@@ -35,20 +46,37 @@ fn ip_to_bytes(ip: IpAddr) -> Vec<u8> {
     }
 }
 
-#[get("/add-device")]
-pub(crate) fn page(db: &State<DbPool>) -> Template {
-    Template::render("add-device", context! {})
+fn render(form: &Context) -> Template {
+    Template::render("add-device", context! { form: form })
 }
 
-#[post("/add-device", data = "<device>")]
-pub(crate) fn submit(db: &State<DbPool>, device: Form<IoTDeviceForm>) {
+#[get("/add-device")]
+pub(crate) fn page(db: &State<DbPool>) -> Template {
+    render(&Context::default())
+}
+
+#[post("/add-device", data = "<form>")]
+pub(crate) fn submit(
+    db: &State<DbPool>,
+    mut form: Form<Contextual<'_, IoTDeviceForm>>,
+) -> Result<Redirect, (Status, Template)> {
+    let Some(device) = form.value.take() else {
+        return Err((form.context.status(), render(&form.context)));
+    };
+
     let mut conn = db
         .get()
         .expect("Failed to get database connection from pool");
-    let device: NewIoTDevice = device.into_inner().into();
+    let device: NewIoTDevice = device.into();
 
-    insert_into(iot_devices)
-        .values(device)
-        .execute(&mut conn)
-        .unwrap();
+    match insert_into(iot_devices).values(device).execute(&mut conn) {
+        Ok(_) => Ok(Redirect::to(uri!(crate::web_server::index::page))),
+        Err(e) => {
+            error!("Unable to save IoT device: {e}");
+            form.context.push_error(form::Error::validation(format!(
+                "Unable to save device: {e}"
+            )));
+            Err((Status::InternalServerError, render(&form.context)))
+        }
+    }
 }

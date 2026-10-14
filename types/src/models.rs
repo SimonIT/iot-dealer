@@ -29,6 +29,7 @@ pub struct Challenge {
     pub id: i32,
     #[field(default = 0)]
     pub game_id: i32,
+    #[field(validate = range(1..))]
     pub num_iot_devices: i32,
 }
 
@@ -41,4 +42,8 @@ pub struct Container {
     pub port: i32,
     pub wg_ip: Vec<u8>,
     pub wg: Vec<u8>,
+    /// Unix timestamp in milliseconds.
+    pub started_at: Option<i64>,
+    /// Unix timestamp in milliseconds, set once the container disappears from GZ::CTF.
+    pub stopped_at: Option<i64>,
 }

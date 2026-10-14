@@ -6,21 +6,23 @@ mod utils;
 mod web_server;
 
 use crate::coap_server::{COAP_PORT, coap_main};
+use crate::utils::find_container;
 use crate::web_server::rocket_main;
 use coap::UdpCoAPClient;
 use diesel::r2d2::{ConnectionManager, Pool};
-use diesel::{ExpressionMethods, RunQueryDsl, SqliteConnection};
+use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection};
 use diesel_migrations::{EmbeddedMigrations, MigrationHarness, embed_migrations};
 use dotenvy::dotenv;
 use gzctf_server_api::apis::account_api::{account_log_in, account_log_out};
 use gzctf_server_api::apis::admin_api::admin_instances;
 use gzctf_server_api::apis::configuration::Configuration;
 use gzctf_server_api::models::LoginModel;
-use std::collections::VecDeque;
 use std::env;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
-use std::sync::{LazyLock, Mutex};
+use std::sync::LazyLock;
+use std::time::{SystemTime, UNIX_EPOCH};
 use types::models::IoTDevice;
+use types::schema::containers;
 use types::schema::iot_devices::dsl::iot_devices as iot_devices_dsl;
 use types::schema::iot_devices::reserved_id;
 
@@ -44,23 +46,31 @@ static GZCTF_CONF: LazyLock<Configuration> = LazyLock::new(|| Configuration {
     api_key: None,
 });
 
-static INSTANCE_QUEUE: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
-
+/// Marks containers that GZ::CTF no longer lists as stopped and releases their IoT devices.
+/// Running containers are read from the database, so they are still checked after a restart.
 async fn instance_alive_check(pool: DbPool) {
     tokio::task::spawn(async move {
         loop {
             tokio::time::sleep(tokio::time::Duration::from_mins(1)).await;
 
-            let queued: Vec<String> = match INSTANCE_QUEUE.lock() {
-                Ok(queue) => queue.iter().cloned().collect(),
+            let mut connection = pool
+                .get()
+                .expect("Failed to get database connection from pool");
+
+            let running: Vec<String> = match containers::table
+                .filter(containers::stopped_at.is_null())
+                .select(containers::id)
+                .load(&mut connection)
+            {
+                Ok(running) => running,
                 Err(e) => {
-                    error!("Failed to lock INSTANCE_QUEUE: {}", e);
+                    error!("Failed to load running containers: {}", e);
                     continue;
                 }
             };
 
-            if queued.is_empty() {
-                debug!("No instances queued");
+            if running.is_empty() {
+                debug!("No running containers");
                 continue;
             }
 
@@ -72,15 +82,9 @@ async fn instance_alive_check(pool: DbPool) {
                 }
             };
 
-            let running: Vec<&String> = instances
-                .data
-                .iter()
-                .filter_map(|x| x.container_id.as_ref())
-                .collect();
-
-            let stopped_containers: Vec<String> = queued
+            let stopped_containers: Vec<String> = running
                 .into_iter()
-                .filter(|instance| !running.contains(&instance))
+                .filter(|id| find_container(&instances.data, id).is_none())
                 .collect();
 
             if stopped_containers.is_empty() {
@@ -89,9 +93,21 @@ async fn instance_alive_check(pool: DbPool) {
 
             info!("Container {:?} stopped", stopped_containers);
 
-            let mut connection = pool
-                .get()
-                .expect("Failed to get database connection from pool");
+            // The container is only noticed as stopped by this check, so it's accurate to a minute.
+            let now = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .expect("System time before Unix epoch")
+                .as_millis() as i64;
+            if let Err(e) = diesel::update(containers::table)
+                .filter(containers::id.eq_any(&stopped_containers))
+                .set(containers::stopped_at.eq(now))
+                .execute(&mut connection)
+            {
+                error!(
+                    "Failed to store stop time of {:?}: {}",
+                    stopped_containers, e
+                );
+            }
 
             let devices = diesel::update(iot_devices_dsl)
                 .filter(reserved_id.eq_any(&stopped_containers))
@@ -112,10 +128,6 @@ async fn instance_alive_check(pool: DbPool) {
                 if let Err(e) = UdpCoAPClient::delete(&url).await {
                     error!("Failed to disconnect device {}: {}", d.id, e);
                 }
-            }
-
-            if let Ok(mut queue) = INSTANCE_QUEUE.lock() {
-                queue.retain(|x| !stopped_containers.contains(x));
             }
         }
     });

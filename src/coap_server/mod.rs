@@ -1,5 +1,5 @@
+use crate::DbPool;
 use crate::utils::get_container_by_id;
-use crate::{DbPool, INSTANCE_QUEUE};
 use coap::router::response::{IntoResponse, Response, StatusCode};
 use coap::{
     Server, UdpCoAPClient,
@@ -73,6 +73,8 @@ async fn challenge_up(
             port: container_port,
             wg_ip: me.octets().to_vec(),
             wg: container_up_request.wg.to_vec(),
+            started_at: gz_container.started_at.map(|t| t as i64),
+            stopped_at: None,
         })
         .execute(&mut connection)
     {
@@ -189,11 +191,6 @@ async fn challenge_up(
             Some(device)
         })
         .collect();
-
-    INSTANCE_QUEUE
-        .lock()
-        .unwrap()
-        .push_back(container_up_request.container_id);
 
     Cbor(ContainerUpResponse {
         iot_devices: new_devices,

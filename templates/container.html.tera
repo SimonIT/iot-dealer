@@ -1,29 +1,79 @@
-Container
+{% extends "base" %}
+{% import "macros" as macros %}
 
-Team:
+{% block title %}Container{% endblock title %}
 
+{% block content %}
 {% if container %}
-Connection Information
-WG IP {{ container.wg_ip | ip_encode }}
-WG Pub Key {{ container.wg | base64_encode }}
+<a class="back-link d-inline-block mb-3" href="/challenge/{{ container.challenge_id }}">&larr; Challenge #{{ container.challenge_id }}</a>
 {% endif %}
+<section class="mb-4">
+  <h1 class="page-title h2 mb-2">Container</h1>
+  {% if gz_container.challenge %}
+  <span class="badge badge-brand">{{ gz_container.challenge.title | default(value="") }}</span>
+  {% endif %}
+</section>
 
-Conntected IoT Devices
-<table class="table">
-        <thead>
-            <tr>
-                <th>IP</th>
-                <th>Name</th>
-                <th>Public Key</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for device in devices %}
-                <tr>
-                    <td>{{ device.ip | ip_encode }}</td>
-                    <td>{{ device.name }}</td>
-                    <td>{{ device.wg | base64_encode }}</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-        </table>
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <section class="paper p-4 h-100">
+      <h2 class="paper-title mb-3">Instance</h2>
+      <dl class="info-grid mb-0">
+        <dt>Team</dt>
+        <dd>{% if gz_container.team %}{{ gz_container.team.name | default(value="-") }}{% else %}-{% endif %}</dd>
+        <dt>Image</dt>
+        <dd>{{ gz_container.image | default(value="-") }}</dd>
+        <dt>Container ID</dt>
+        <dd>{{ gz_container.containerId | default(value="-") }}</dd>
+        <dt>Started</dt>
+        <dd>{% if container %}{{ macros::timestamp(value=container.started_at) }}{% else %}-{% endif %}</dd>
+        <dt>Stopped</dt>
+        <dd class="mb-0">{% if container %}{{ macros::stop_time(container=container, instance=gz_container) }}{% else %}-{% endif %}</dd>
+      </dl>
+    </section>
+  </div>
+  <div class="col-lg-6">
+    <section class="paper p-4 h-100">
+      <h2 class="paper-title mb-3">Connection Information</h2>
+      {% if container %}
+      <dl class="info-grid mb-0">
+        <dt>WG IP</dt>
+        <dd>{{ container.wg_ip | ip_encode }}</dd>
+        <dt>WG Public Key</dt>
+        <dd class="mb-0">{{ container.wg | base64_encode }}</dd>
+      </dl>
+      {% else %}
+      <div class="empty">The container has not registered yet.</div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<section class="paper p-4">
+  <h2 class="paper-title mb-3">Connected IoT Devices</h2>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>IP</th>
+          <th>Name</th>
+          <th>Public Key</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for device in devices %}
+        <tr>
+          <td>{{ device.ip | ip_encode }}</td>
+          <td>{{ device.name }}</td>
+          <td>{{ device.wg | base64_encode }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="3" class="empty">No IoT devices connected.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock content %}

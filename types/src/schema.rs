@@ -16,6 +16,8 @@ diesel::table! {
         port -> Integer,
         wg_ip -> Binary,
         wg -> Binary,
+        started_at -> Nullable<BigInt>,
+        stopped_at -> Nullable<BigInt>,
     }
 }
 

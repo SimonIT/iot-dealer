@@ -1,9 +1,34 @@
-<form method="post">
-<select name="id">
-{% for challenge in challenges %}
-  <option value="{{ challenge.id }}">{{ challenge.title }}</option>
-{% endfor %}
-</select>
-<input type="number" name="num_iot_devices"/>
-<input type="submit"/>
-</form>
+{% extends "base" %}
+{% import "macros" as forms %}
+
+{% block title %}Add Challenge{% endblock title %}
+
+{% block content %}
+<a class="back-link d-inline-block mb-3" href="/game/{{ game_id }}">&larr; Game #{{ game_id }}</a>
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <section class="paper p-4">
+      <h1 class="paper-title mb-4">Add Challenge</h1>
+      {{ forms::form_errors(form=form) }}
+      <form method="post">
+        {% set selected = forms::value(form=form, name="id") %}
+        <div class="mb-3">
+          <label class="form-label" for="challenge.id">Challenge</label>
+          <select class="form-select{{ forms::invalid(form=form, name="id") }}" name="id" id="challenge.id" required>
+            {% for challenge in challenges %}
+            <option value="{{ challenge.id }}"{% if selected == challenge.id | as_str %} selected{% endif %}>{{ challenge.title }}{% if challenge.category %} ({{ challenge.category }}){% endif %}</option>
+            {% endfor %}
+          </select>
+          {{ forms::errors(form=form, name="id") }}
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="challenge.num_iot_devices">IoT devices per container</label>
+          <input class="form-control{{ forms::invalid(form=form, name="num_iot_devices") }}" type="number" min="1" name="num_iot_devices" id="challenge.num_iot_devices" value="{{ forms::value(form=form, name="num_iot_devices") }}" required>
+          {{ forms::errors(form=form, name="num_iot_devices") }}
+        </div>
+        <button type="submit" class="btn btn-brand w-100">Add Challenge</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock content %}

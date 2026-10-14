@@ -1,37 +1,281 @@
 <!doctype html>
-<html lang="en">
+<html lang="de" data-bs-theme="dark">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Bootstrap demo</title>
+    <title>IoT::Dealer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <script src="https://cdn.jsdelivr.net/gh/WireGuard/wireguard-tools@1/contrib/keygen-html/wireguard.min.js"></script>
+    <style>
+      /* Dark Mantine-like look inspired by GZ::CTF. */
+      :root, [data-bs-theme="dark"] {
+        --brand: #20c997;
+        --brand-hover: #12b886;
+        --surface: #1a1b1e;
+        --surface-raised: #25262b;
+        --border: #2c2e33;
+        --text-dimmed: #909296;
+        --bs-body-bg: #101113;
+        --bs-body-color: #c1c2c5;
+        --bs-body-font-family: "IBM Plex Sans", system-ui, sans-serif;
+        --bs-font-monospace: "JetBrains Mono", ui-monospace, monospace;
+        --bs-border-color: var(--border);
+      }
+
+      body {
+        min-height: 100vh;
+        background:
+          radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.05) 1px, transparent 0) 0 0 / 24px 24px,
+          var(--bs-body-bg);
+      }
+
+      .mono {
+        font-family: var(--bs-font-monospace);
+      }
+
+      .app-header {
+        background: rgba(26, 27, 30, 0.85);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .logo {
+        font-family: var(--bs-font-monospace);
+        font-weight: 700;
+        font-size: 1.35rem;
+        letter-spacing: 0.02em;
+        color: #fff;
+        text-decoration: none;
+      }
+
+      .logo .sep {
+        color: var(--brand);
+      }
+
+      .hero-title {
+        font-family: var(--bs-font-monospace);
+        font-weight: 700;
+        color: #fff;
+      }
+
+      .hero-title .accent {
+        color: var(--brand);
+      }
+
+      .text-dimmed {
+        color: var(--text-dimmed);
+      }
+
+      .paper {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      }
+
+      .paper-title {
+        font-family: var(--bs-font-monospace);
+        font-size: 1rem;
+        font-weight: 700;
+        color: #fff;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .paper-title::before {
+        content: "";
+        display: inline-block;
+        width: 4px;
+        height: 1em;
+        margin-right: 0.6rem;
+        vertical-align: -0.15em;
+        border-radius: 2px;
+        background: var(--brand);
+      }
+
+      .table {
+        --bs-table-bg: transparent;
+        --bs-table-hover-bg: var(--surface-raised);
+        margin-bottom: 0;
+      }
+
+      .table th {
+        color: var(--text-dimmed);
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .table td {
+        font-family: var(--bs-font-monospace);
+        font-size: 0.85rem;
+        word-break: break-all;
+      }
+
+      .btn-brand {
+        --bs-btn-color: #101113;
+        --bs-btn-bg: var(--brand);
+        --bs-btn-border-color: var(--brand);
+        --bs-btn-hover-color: #101113;
+        --bs-btn-hover-bg: var(--brand-hover);
+        --bs-btn-hover-border-color: var(--brand-hover);
+        --bs-btn-active-color: #101113;
+        --bs-btn-active-bg: var(--brand-hover);
+        --bs-btn-active-border-color: var(--brand-hover);
+        --bs-btn-disabled-color: #101113;
+        --bs-btn-disabled-bg: var(--brand);
+        --bs-btn-disabled-border-color: var(--brand);
+        font-weight: 500;
+      }
+
+      .btn-subtle {
+        --bs-btn-color: var(--brand);
+        --bs-btn-border-color: var(--border);
+        --bs-btn-hover-color: var(--brand);
+        --bs-btn-hover-bg: var(--surface-raised);
+        --bs-btn-hover-border-color: var(--border);
+      }
+
+      .config {
+        background: #141517;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: #e9ecef;
+        font-size: 0.85rem;
+      }
+
+      .qr {
+        background: #fff;
+        border-radius: 8px;
+        padding: 0.5rem;
+        max-width: 100%;
+      }
+    </style>
   </head>
   <body>
-    <h1>Hello, world!</h1>
-    <table class="table">
-        <thead>
-            <tr>
-                <th>IP</th>
-                <th>Name</th>
-                <th>Aktuelle Netz</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>127.0.0.1</td>
-                <td>Der Geräte</td>
-                <td>Testnetz</td>
-            </tr>
-            {% for key, value in conf %}
-            <tr>
-                <td>{{ key }}</td>
-                <td>{{ value }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-        </table>
-        <button>Generiere Zugang</button>
+    <header class="app-header sticky-top">
+      <div class="container d-flex align-items-center justify-content-between py-3">
+        <a class="logo" href="/">IoT<span class="sep">::</span>Dealer</a>
+        <span class="badge rounded-pill text-bg-dark border mono">WireGuard</span>
+      </div>
+    </header>
+
+    <main class="container py-5">
+      <section class="mb-5">
+        <h1 class="hero-title display-6 mb-2">Willkommen im <span class="accent">Netz</span>.</h1>
+        <p class="text-dimmed mb-0">Erzeuge einen WireGuard-Zugang, um dich mit den Geräten in diesem Netzwerk zu verbinden.</p>
+      </section>
+
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <section class="paper p-4 h-100">
+            <h2 class="paper-title mb-3">Teilnehmer</h2>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle">
+                <thead>
+                  <tr>
+                    <th>Public Key</th>
+                    <th>Endpoint</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for key, value in conf %}
+                  <tr>
+                    <td>{{ key }}</td>
+                    <td>{{ value }}</td>
+                  </tr>
+                  {% else %}
+                  <tr>
+                    <td colspan="2" class="text-dimmed text-center py-4">Noch keine Teilnehmer verbunden.</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <div class="col-lg-5">
+          <section class="paper p-4 h-100 d-flex flex-column">
+            <h2 class="paper-title mb-3">Zugang</h2>
+            <p class="text-dimmed">
+              Das Schlüsselpaar wird in deinem Browser erzeugt. Nur der öffentliche Schlüssel wird an den Server gesendet.
+            </p>
+            <div class="mt-auto">
+              <button id="generate-access" class="btn btn-brand w-100">
+                <span class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>
+                Generiere Zugang
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div id="access-error" class="alert alert-danger mt-4 d-none"></div>
+
+      <section id="access" class="paper p-4 mt-4 d-none">
+        <h2 class="paper-title mb-3">Deine Konfiguration</h2>
+        <div class="row g-4 align-items-start">
+          <div class="col-md-8">
+            <pre id="access-config" class="config mono p-3 mb-3"></pre>
+            <a id="access-download" class="btn btn-subtle" download="iot-dealer.conf">Herunterladen</a>
+          </div>
+          <div class="col-md-4 text-center">
+            <canvas id="access-qr" class="qr"></canvas>
+            <p class="text-dimmed small mt-2 mb-0">Mit der WireGuard-App scannen</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <script type="module">
+        import Config from "https://cdn.jsdelivr.net/npm/conf-cfg-ini@1.2.4/+esm";
+        import QRCode from "https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm";
+
+        const ini = new Config({ lineEnding: "\n", assignIdentifier: " = " });
+
+        document.getElementById("generate-access").addEventListener("click", async (event) => {
+            const button = event.currentTarget;
+            const spinner = button.querySelector(".spinner-border");
+            const error = document.getElementById("access-error");
+            button.disabled = true;
+            spinner.classList.remove("d-none");
+            error.classList.add("d-none");
+            try {
+                // The private key stays in the browser, only the public key is sent to the server.
+                const keypair = wireguard.generateKeypair();
+                const response = await fetch("/add_client", {
+                    method: "POST",
+                    body: keypair.publicKey,
+                });
+                if (!response.ok) {
+                    throw new Error(`Server antwortete mit ${response.status}`);
+                }
+                const sections = await response.json();
+                sections.Interface.PrivateKey = keypair.privateKey;
+                const config = ini.encode(sections);
+                document.getElementById("access-config").textContent = config;
+                // Can be scanned by the WireGuard mobile apps to import the tunnel.
+                await QRCode.toCanvas(document.getElementById("access-qr"), config, { width: 220 });
+                const download = document.getElementById("access-download");
+                URL.revokeObjectURL(download.href);
+                download.href = URL.createObjectURL(new Blob([config], { type: "text/plain" }));
+                const access = document.getElementById("access");
+                access.classList.remove("d-none");
+                access.scrollIntoView({ behavior: "smooth", block: "start" });
+            } catch (e) {
+                error.textContent = `Zugang konnte nicht erstellt werden: ${e.message}`;
+                error.classList.remove("d-none");
+            } finally {
+                button.disabled = false;
+                spinner.classList.add("d-none");
+            }
+        });
+    </script>
   </body>
 </html>

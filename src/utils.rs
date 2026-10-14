@@ -29,17 +29,22 @@ pub fn convert_error<T>(e: Error<T>) -> std::result::Result<Template, Status> {
     Err(status)
 }
 
+/// GZ::CTF and the container may report the Docker ID in different lengths, so it's matched by prefix.
+pub fn find_container<'a>(
+    instances: &'a [ContainerInstanceModel],
+    container_id: &str,
+) -> Option<&'a ContainerInstanceModel> {
+    instances.iter().find(|i| {
+        i.container_id
+            .as_ref()
+            .map(|id| id.starts_with(container_id))
+            .unwrap_or_default()
+    })
+}
+
 pub async fn get_container_by_id(container_id: &str) -> Result<ContainerInstanceModel> {
     let instances = admin_instances(&GZCTF_CONF).await?;
-    instances
-        .data
-        .iter()
-        .find(|i| {
-            i.container_id
-                .as_ref()
-                .map(|id| id.starts_with(container_id))
-                .unwrap_or_default()
-        })
+    find_container(&instances.data, container_id)
         .cloned()
         .with_context(|| "Container not found")
 }

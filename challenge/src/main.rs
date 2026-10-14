@@ -158,7 +158,7 @@ async fn reservation(secret: StaticSecret, state: SharedState) {
             .collect();
         reserved_client_ips.insert(ip);
 
-        let conf_file = conf.format();
+        let conf_file = conf.format().unwrap();
         server.set_conf(&conf_file).unwrap_or_else(|e| {
             panic!(
                 "Something went wrong: {:?}\n\nThe configuration file:\n{}",

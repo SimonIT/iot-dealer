@@ -52,7 +52,7 @@ pub async fn add_client(
         .peers(peers)
         .build()
         .unwrap();
-    let config = new_conf.format();
+    let config = new_conf.format().unwrap();
     server
         .sync_conf(&config)
         .expect("Unable to sync configuration");

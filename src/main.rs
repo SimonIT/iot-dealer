@@ -24,7 +24,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use types::models::IoTDevice;
 use types::schema::containers;
 use types::schema::iot_devices::dsl::iot_devices as iot_devices_dsl;
-use types::schema::iot_devices::reserved_id;
+use types::schema::iot_devices::{reserved_id, wg_ip};
 
 pub type DbPool = Pool<ConnectionManager<SqliteConnection>>;
 
@@ -111,7 +111,7 @@ async fn instance_alive_check(pool: DbPool) {
 
             let devices = diesel::update(iot_devices_dsl)
                 .filter(reserved_id.eq_any(&stopped_containers))
-                .set(reserved_id.eq(&None::<String>))
+                .set((reserved_id.eq(None::<String>), wg_ip.eq(None::<Vec<u8>>)))
                 .get_results::<IoTDevice>(&mut connection)
                 .expect("Failed to release IoT devices");
 

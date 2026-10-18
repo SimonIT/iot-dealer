@@ -136,8 +136,7 @@ async fn reservation(secret: StaticSecret, state: SharedState) {
                         PeerBuilder::default()
                             .public_key_bytes(d.wg.as_slice())
                             .allowed_ips(vec![
-                                IpNet::new(vec_to_ip(d.wg_ip.clone().unwrap()), NETWORK_SIZE)
-                                    .unwrap(),
+                                IpNet::new(vec_to_ip(d.wg_ip.clone().unwrap()), 32).unwrap(),
                             ])
                             .endpoint_socket_addr(SocketAddr::new(vec_to_ip(d.ip.clone()), 51820))
                             .build()

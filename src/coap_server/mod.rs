@@ -65,6 +65,11 @@ async fn challenge_up(
 
     let challenge_id = gz_container.challenge.as_ref().unwrap().id.unwrap();
 
+    let started_at = gz_container.started_at.unwrap();
+
+    let team = gz_container.team.unwrap();
+    let (team_id, team_name) = (team.id.unwrap(), team.name.unwrap());
+
     match insert_into(containers)
         .values(Container {
             id: container_up_request.container_id.clone(),
@@ -73,8 +78,10 @@ async fn challenge_up(
             port: container_port,
             wg_ip: me.octets().to_vec(),
             wg: container_up_request.wg.to_vec(),
-            started_at: gz_container.started_at.map(|t| t as i64),
+            started_at: started_at as i64,
             stopped_at: None,
+            team_id,
+            team_name,
         })
         .execute(&mut connection)
     {
@@ -93,6 +100,7 @@ async fn challenge_up(
     {
         Ok(c) => c,
         Err(_) => {
+            error!("Failed to load challenge");
             return Response::new()
                 .set_status_code(StatusCode::ServiceUnavailable)
                 .set_payload(b"Challenge not found".to_vec());
@@ -186,12 +194,21 @@ async fn challenge_up(
                 }
             });
 
-            // TODO maybe update database
             device.wg_ip = Some(iot_ip.octets().to_vec());
+            if let Err(e) = diesel::update(iot_devices_dsl.find(device.id))
+                .set(iot_devices::wg_ip.eq(&device.wg_ip))
+                .execute(&mut connection)
+            {
+                error!(
+                    "Failed to store WireGuard IP of device {}: {}",
+                    device.id, e
+                );
+            }
             Some(device)
         })
         .collect();
 
+    debug!("New devices: {:?}", new_devices);
     Cbor(ContainerUpResponse {
         iot_devices: new_devices,
         wg_ip: IpAddr::from(me),

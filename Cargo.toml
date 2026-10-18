@@ -31,7 +31,7 @@ rocket = "0.5.1"
 serde = { version = "1.0.228", features = ["derive"] }
 tokio = { version = "^1.32", features = ["full"] }
 types = { path = "types", features = ["std"] }
-x25519-dalek = "3.0.0-rc.1"
+x25519-dalek = "3.0.0"
 
 [dependencies.rocket_dyn_templates]
 version = "0.2.0"

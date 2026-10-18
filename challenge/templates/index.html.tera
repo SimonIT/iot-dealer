@@ -234,10 +234,10 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <script type="module">
-        import Config from "https://cdn.jsdelivr.net/npm/conf-cfg-ini@1.2.4/+esm";
+        import Config from "https://cdn.jsdelivr.net/npm/conf-cfg-ini@1.3.0/+esm";
         import QRCode from "https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm";
 
-        const ini = new Config({ lineEnding: "\n", assignIdentifier: " = " });
+        const ini = new Config({ lineEnding: "\n", assignIdentifier: " = ", sectionsAsArrays: true });
 
         document.getElementById("generate-access").addEventListener("click", async (event) => {
             const button = event.currentTarget;
@@ -258,7 +258,9 @@
                 }
                 const sections = await response.json();
                 sections.Interface.PrivateKey = keypair.privateKey;
-                const config = ini.encode(sections);
+                // WireGuard expects one [Peer] section per peer, not a [Peers] list.
+                const { Peers: Peer, ...rest } = sections;
+                const config = ini.encode({ ...rest, Peer });
                 document.getElementById("access-config").textContent = config;
                 // Can be scanned by the WireGuard mobile apps to import the tunnel.
                 await QRCode.toCanvas(document.getElementById("access-qr"), config, { width: 220 });

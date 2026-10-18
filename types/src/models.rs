@@ -43,7 +43,9 @@ pub struct Container {
     pub wg_ip: Vec<u8>,
     pub wg: Vec<u8>,
     /// Unix timestamp in milliseconds.
-    pub started_at: Option<i64>,
+    pub started_at: i64,
     /// Unix timestamp in milliseconds, set once the container disappears from GZ::CTF.
     pub stopped_at: Option<i64>,
+    pub team_id: i32,
+    pub team_name: String,
 }

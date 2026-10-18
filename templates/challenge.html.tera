@@ -17,6 +17,7 @@
       <thead>
         <tr>
           <th>Container</th>
+          <th>Team</th>
           <th>Endpoint</th>
           <th>Status</th>
           <th>Started</th>
@@ -28,6 +29,7 @@
         {% set instance = container.1 %}
         <tr>
           <td><a href="/container/{{ container.0.id }}">{{ container.0.id | truncate(length=12, end="") }}</a></td>
+          <td>{{ container.0.team_name }}</td>
           <td>{{ container.0.ip }}:{{ container.0.port }}</td>
           {% if instance and not container.0.stopped_at %}
           <td><span class="badge badge-brand">Running</span></td>
@@ -39,7 +41,7 @@
         </tr>
         {% else %}
         <tr>
-          <td colspan="5" class="empty">No containers yet.</td>
+          <td colspan="6" class="empty">No containers yet.</td>
         </tr>
         {% endfor %}
       </tbody>

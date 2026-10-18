@@ -20,7 +20,7 @@
       <h2 class="paper-title mb-3">Instance</h2>
       <dl class="info-grid mb-0">
         <dt>Team</dt>
-        <dd>{% if gz_container.team %}{{ gz_container.team.name | default(value="-") }}{% else %}-{% endif %}</dd>
+        <dd>{% if container %}{{ container.team_name }}{% elif gz_container.team %}{{ gz_container.team.name | default(value="-") }}{% else %}-{% endif %}</dd>
         <dt>Image</dt>
         <dd>{{ gz_container.image | default(value="-") }}</dd>
         <dt>Container ID</dt>

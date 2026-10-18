@@ -20,7 +20,10 @@ pub(crate) async fn page(challenge_id: i32, db: &State<DbPool>) -> Result<Templa
         .load::<Challenge>(&mut conn)
         .unwrap();
 
-    let cc = c.first().unwrap();
+    let cc = match c.first() {
+        Some(cc) => cc,
+        None => return Err(Status::NotFound),
+    };
 
     let containers = containers::table
         .filter(containers::challenge_id.eq(challenge_id))

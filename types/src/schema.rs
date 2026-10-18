@@ -16,8 +16,10 @@ diesel::table! {
         port -> Integer,
         wg_ip -> Binary,
         wg -> Binary,
-        started_at -> Nullable<BigInt>,
+        started_at -> BigInt,
         stopped_at -> Nullable<BigInt>,
+        team_id -> Integer,
+        team_name -> Text,
     }
 }
 

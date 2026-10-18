@@ -1,6 +1,9 @@
 use crate::{NETWORK_SIZE, SharedState, State, WG_INTERFACE};
+use base64::Engine;
+use base64::prelude::BASE64_STANDARD;
 use ipnet::{IpNet, Ipv4AddrRange, Ipv4Net};
 use rocket::State as RocketState;
+use rocket::response::status::BadRequest;
 use rocket::serde::json::Json;
 use std::collections::HashSet;
 use std::net::Ipv4Addr;
@@ -18,11 +21,21 @@ fn allocate_client_ip(pool: &mut Ipv4AddrRange, reserved: &HashSet<Ipv4Addr>) ->
         .expect("No free IP addresses left in subnet")
 }
 
+/// Decodes the WireGuard public key sent by the browser, so malformed input is rejected
+/// before an IP address is allocated for it.
+fn parse_public_key(public_key: &str) -> Result<[u8; 32], BadRequest<&'static str>> {
+    let bytes = BASE64_STANDARD
+        .decode(public_key.trim())
+        .map_err(|_| BadRequest("Public key is not valid base64"))?;
+    <[u8; 32]>::try_from(bytes).map_err(|_| BadRequest("Public key must be 32 bytes"))
+}
+
 #[post("/add_client", data = "<public_key>")]
 pub async fn add_client(
     state: &RocketState<SharedState>,
     public_key: String,
-) -> Json<ConfigurationFile> {
+) -> Result<Json<ConfigurationFile>, BadRequest<&'static str>> {
+    let public_key = parse_public_key(&public_key)?;
     let mut state = state.lock().await;
     let net = state.net.expect("Reservation not ready");
     let State {
@@ -40,7 +53,7 @@ pub async fn add_client(
 
     peers.push(
         PeerBuilder::default()
-            .public_key_base64(&public_key)
+            .public_key_bytes(&public_key)
             .allowed_ips(vec![IpNet::V4(Ipv4Net::new(client_ip, 32).unwrap())])
             .build()
             .unwrap(),
@@ -60,13 +73,12 @@ pub async fn add_client(
 
     state.conf = Some(new_conf);
 
-    Json(
+    Ok(Json(
         ConfigurationFileBuilder::default()
             .interface(
                 InterfaceBuilder::default()
                     .private_key(StaticSecret::random())
                     .address(vec![IpNet::V4(Ipv4Net::new(client_ip, 32).unwrap())])
-                    .listen_port(51820)
                     .build()
                     .unwrap(),
             )
@@ -85,5 +97,5 @@ pub async fn add_client(
             ])
             .build()
             .unwrap(),
-    )
+    ))
 }

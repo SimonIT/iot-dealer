@@ -10,6 +10,8 @@ ariel-os = { path = "build/imports/ariel-os/src/ariel-os", features = [
   "csprng",
   "net",
   "random",
+  "time",
+  "udp",
 ] }
 ariel-os-boards = { path = "build/imports/ariel-os/src/ariel-os-boards" }
 coap-handler = "0.2.0"

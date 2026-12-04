@@ -1,0 +1,76 @@
+package iot-dealer:capsule@0.1.0;
+
+/// What the device offers to the capsule.
+interface host {
+    /// Writes `message` to the device's log.
+    log: func(message: string);
+
+    /// Tunnel address of this device, like "10.42.0.2" or "fdfd:ca7d:2333::2".
+    own-address: func() -> string;
+
+    /// Tunnel addresses of all devices of the challenge, this one included, in the same order on
+    /// every device.
+    devices: func() -> list<string>;
+
+    enum request-error {
+        /// `peer` is not one of the other devices.
+        unknown-peer,
+        /// Too many requests are waiting to be sent.
+        queue-full,
+        /// Path and payload don't fit into one CoAP message.
+        too-large,
+        /// `code` is not a request code (1 to 31).
+        invalid-code,
+    }
+
+    /// Queues a CoAP request to the capsule of the device `peer`, one of `devices()` except this
+    /// one. `code` is the request code (1 = GET, 2 = POST, 3 = PUT, 4 = DELETE), `path` the
+    /// resource like "inbox" or "a/b".
+    ///
+    /// Returns an id; the response arrives later through `events.on-response` with that id.
+    send-request: func(peer: string, code: u8, path: string, payload: list<u8>) -> result<u32, request-error>;
+}
+
+/// Serving the CoAP requests that arrive through the tunnel. The same functions as trevm's
+/// `ariel:wasm-bindings/coap-server-guest`.
+interface coap-server {
+    enum coap-err {
+        not-found,
+        internal-server-error,
+        handler-not-built,
+    }
+
+    /// Handles the request in `message` (its first `observed-len` bytes, options and payload,
+    /// with the code passed separately), returning the response's code and encoded message,
+    /// written into `message`.
+    coap-run: func(code: u8, observed-len: u32, message: list<u8>) -> result<tuple<u8, list<u8>>, coap-err>;
+
+    /// Paths of the resources, for `/.well-known/core`.
+    report: func() -> result<list<string>, coap-err>;
+
+    /// Called once when the capsule is started.
+    initialize-handler: func() -> result;
+}
+
+/// Calls from the device that let the capsule act on its own.
+interface events {
+    enum response-error {
+        /// No response arrived in time.
+        timeout,
+        /// The request couldn't be sent or was rejected (CoAP reset).
+        transport,
+    }
+
+    /// The response to the request `send-request` returned `id` for: its CoAP code (like 69 for
+    /// 2.05 Content) and payload.
+    on-response: func(id: u32, response: result<tuple<u8, list<u8>>, response-error>);
+
+    /// Called every second while the capsule runs.
+    tick: func();
+}
+
+world capsule {
+    import host;
+    export coap-server;
+    export events;
+}

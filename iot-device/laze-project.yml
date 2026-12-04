@@ -1,11 +1,16 @@
 imports:
   - git:
+      url: https://github.com/SimonIT/trevm
+      branch: wasm-handler-access
+    dldir: trevm
+  - git:
       url: https://github.com/ariel-os/ariel-os
       tag: v0.6.0
-    dldir: ariel-os
+    dldir: trevm/build/imports/ariel-os
 
 apps:
   - name: iot-device
     selects:
       - coap-server
       - ?coap-server-config-unprotected # We'll come back to this!
+      - trevm

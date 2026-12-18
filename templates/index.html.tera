@@ -1,4 +1,5 @@
 {% extends "base" %}
+{% import "macros" as macros %}
 
 {% block title %}Games{% endblock title %}
 
@@ -7,6 +8,8 @@
   <h1 class="page-title display-6 mb-2">IoT devices for <span class="accent">CTF</span> games.</h1>
   <p class="text-dimmed mb-0">Assign IoT devices to the challenges of your GZ::CTF games.</p>
 </section>
+
+{{ macros::flash(flash=flash) }}
 
 <section class="mb-5">
   <h2 class="paper-title mb-3">Games</h2>
@@ -35,21 +38,29 @@
     <table class="table table-hover align-middle">
       <thead>
         <tr>
+          <th>Status</th>
           <th>IP</th>
           <th>Name</th>
           <th>Public Key</th>
+          <th></th>
         </tr>
       </thead>
       <tbody>
         {% for device in devices %}
         <tr>
+          <td>{{ macros::reachability(device=device) }}</td>
           <td>{{ device.ip | ip_encode }}</td>
           <td>{{ device.name }}</td>
           <td>{{ device.wg | base64_encode }}</td>
+          <td class="text-end">
+            <form action="/device/{{ device.id }}/delete" method="post" {% set question = "Remove " ~ device.name ~ "?" %}onsubmit="return confirm({{ question | json_encode }})">
+              <button type="submit" class="btn btn-subtle btn-sm">Remove</button>
+            </form>
+          </td>
         </tr>
         {% else %}
         <tr>
-          <td colspan="3" class="empty">All devices are reserved.</td>
+          <td colspan="5" class="empty">All devices are reserved.</td>
         </tr>
         {% endfor %}
       </tbody>

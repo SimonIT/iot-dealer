@@ -1,0 +1,252 @@
+/* Dark Mantine-like look inspired by GZ::CTF, shared by the dealer and the challenge containers.
+   Both compile it in and serve it at /common.css, see types::COMMON_CSS. */
+
+:root, [data-bs-theme="dark"] {
+  --brand: #20c997;
+  --brand-hover: #12b886;
+  --surface: #1a1b1e;
+  --surface-raised: #25262b;
+  --border: #2c2e33;
+  --text-dimmed: #909296;
+  --bs-body-bg: #101113;
+  --bs-body-color: #c1c2c5;
+  --bs-body-font-family: "IBM Plex Sans", system-ui, sans-serif;
+  --bs-font-monospace: "JetBrains Mono", ui-monospace, monospace;
+  --bs-border-color: var(--border);
+  --bs-link-color-rgb: 32, 201, 151;
+  --bs-link-hover-color-rgb: 18, 184, 134;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.05) 1px, transparent 0) 0 0 / 24px 24px,
+    var(--bs-body-bg);
+}
+
+.mono {
+  font-family: var(--bs-font-monospace);
+}
+
+.text-dimmed {
+  color: var(--text-dimmed);
+}
+
+.app-header {
+  background: rgba(26, 27, 30, 0.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  font-family: var(--bs-font-monospace);
+  font-weight: 700;
+  font-size: 1.35rem;
+  letter-spacing: 0.02em;
+  color: #fff;
+  text-decoration: none;
+}
+
+.logo .sep {
+  color: var(--brand);
+}
+
+.paper {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.paper-title {
+  font-family: var(--bs-font-monospace);
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.paper-title::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 1em;
+  margin-right: 0.6rem;
+  vertical-align: -0.15em;
+  border-radius: 2px;
+  background: var(--brand);
+}
+
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-hover-bg: var(--surface-raised);
+  margin-bottom: 0;
+}
+
+.table th {
+  color: var(--text-dimmed);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.table td {
+  font-family: var(--bs-font-monospace);
+  font-size: 0.85rem;
+  word-break: break-all;
+}
+
+.form-label {
+  color: var(--text-dimmed);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.form-control, .form-select {
+  background-color: #141517;
+  border-color: var(--border);
+}
+
+.form-control:focus, .form-select:focus {
+  background-color: #141517;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 0.2rem rgba(32, 201, 151, 0.2);
+}
+
+.btn-brand {
+  --bs-btn-color: #101113;
+  --bs-btn-bg: var(--brand);
+  --bs-btn-border-color: var(--brand);
+  --bs-btn-hover-color: #101113;
+  --bs-btn-hover-bg: var(--brand-hover);
+  --bs-btn-hover-border-color: var(--brand-hover);
+  --bs-btn-active-color: #101113;
+  --bs-btn-active-bg: var(--brand-hover);
+  --bs-btn-active-border-color: var(--brand-hover);
+  --bs-btn-disabled-color: #101113;
+  --bs-btn-disabled-bg: var(--brand);
+  --bs-btn-disabled-border-color: var(--brand);
+  font-weight: 500;
+}
+
+.btn-subtle {
+  --bs-btn-color: var(--brand);
+  --bs-btn-border-color: var(--border);
+  --bs-btn-hover-color: var(--brand);
+  --bs-btn-hover-bg: var(--surface-raised);
+  --bs-btn-hover-border-color: var(--border);
+}
+
+/* Pages */
+
+a {
+  text-decoration: none;
+}
+
+.nav-link {
+  color: var(--text-dimmed);
+  font-weight: 500;
+}
+
+.nav-link:hover {
+  color: #fff;
+}
+
+.page-title {
+  font-family: var(--bs-font-monospace);
+  font-weight: 700;
+  color: #fff;
+}
+
+.page-title .accent {
+  color: var(--brand);
+}
+
+.back-link {
+  color: var(--text-dimmed);
+  font-size: 0.9rem;
+}
+
+.back-link:hover {
+  color: var(--brand);
+}
+
+/* Clickable cards like the game and challenge cards in GZ::CTF. */
+.card-link {
+  display: block;
+  color: inherit;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.card-link:hover {
+  color: inherit;
+  border-color: var(--brand);
+  transform: translateY(-2px);
+}
+
+.card-link .card-title {
+  color: #fff;
+  font-weight: 700;
+}
+
+.badge-brand {
+  color: var(--brand);
+  background: rgba(32, 201, 151, 0.12);
+  font-family: var(--bs-font-monospace);
+  font-weight: 500;
+}
+
+.info-grid dt {
+  color: var(--text-dimmed);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.info-grid dd {
+  font-family: var(--bs-font-monospace);
+  color: #e9ecef;
+  word-break: break-all;
+}
+
+.badge-stopped {
+  color: var(--text-dimmed);
+  background: var(--surface-raised);
+  font-family: var(--bs-font-monospace);
+  font-weight: 500;
+}
+
+.badge-offline {
+  color: #ff6b6b;
+  background: rgba(255, 107, 107, 0.12);
+  font-family: var(--bs-font-monospace);
+  font-weight: 500;
+}
+
+.empty {
+  color: var(--text-dimmed);
+  text-align: center;
+  padding: 2rem 1rem;
+}
+
+/* WireGuard access page of the challenge containers */
+
+.config {
+  background: #141517;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: #e9ecef;
+  font-size: 0.85rem;
+}
+
+.qr {
+  background: #fff;
+  border-radius: 8px;
+  padding: 0.5rem;
+  max-width: 100%;
+}

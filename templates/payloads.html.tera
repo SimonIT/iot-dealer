@@ -1,0 +1,56 @@
+{% extends "base" %}
+{% import "macros" as macros %}
+
+{% block title %}VM Programs{% endblock title %}
+
+{% block content %}
+<a class="back-link d-inline-block mb-3" href="/">&larr; Games</a>
+<section class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="page-title h2 mb-2">VM <span class="accent">Programs</span></h1>
+    <p class="text-dimmed mb-0">WebAssembly capsules the IoT devices run while they are connected to a container. Choose them on a challenge's page.</p>
+  </div>
+  <a href="/add-payload" class="btn btn-brand">Upload Program</a>
+</section>
+
+{{ macros::flash(flash=flash) }}
+
+<section class="paper p-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Size</th>
+          <th>Challenges</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for payload in payloads %}
+        <tr>
+          <td>{{ payload.name }}</td>
+          <td class="mono">{{ macros::bytes(value=payload.size) }}</td>
+          <td>
+            {% for usage in usages | filter(attribute="payload_id", value=payload.id) %}
+            <a class="badge badge-brand text-decoration-none" href="/challenge/{{ usage.challenge_id }}">#{{ usage.challenge_id }} &times; {{ usage.count }}</a>
+            {% else %}
+            <span class="text-dimmed">-</span>
+            {% endfor %}
+          </td>
+          <td class="text-end">
+            <form action="/payload/{{ payload.id }}/delete" method="post" {% set question = "Delete " ~ payload.name ~ "? Challenges using it no longer run it." %}onsubmit="return confirm({{ question | json_encode }})">
+              <button type="submit" class="btn btn-subtle btn-sm">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="empty">No programs uploaded yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock content %}

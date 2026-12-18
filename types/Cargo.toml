@@ -4,11 +4,12 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-coap-handler-implementations = "0.6.2"
 diesel = { version = "2.3.10", optional = true }
+hkdf = { version = "0.12", optional = true }
 minicbor = { version = "2.2.2", features = ["derive"] }
 rocket = { version = "0.5.1", optional = true }
-serde = { version = "1.0.228", default-features = false, features = ["derive"] }
+serde = { version = "1.0.228", default-features = false, features = ["alloc", "derive"] }
+sha2 = { version = "0.10", optional = true }
 
 [dev-dependencies]
 data-encoding-macro = "0.1.18"
@@ -16,3 +17,4 @@ minicbor = { version = "2.2.2", features = ["alloc", "derive"] }
 
 [features]
 std = ["dep:diesel", "dep:rocket"]
+dtls = ["dep:hkdf", "dep:sha2"]

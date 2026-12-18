@@ -23,3 +23,12 @@
 
 {# The stored stop time, or GZ::CTF's planned stop time while the container is still running. #}
 {% macro stop_time(container, instance) %}{% if container.stopped_at %}{{ self::timestamp(value=container.stopped_at) }}{% elif instance and instance.expectStopAt %}{{ self::timestamp(value=instance.expectStopAt) }} <span class="text-dimmed small">(planned)</span>{% else %}-{% endif %}{% endmacro stop_time %}
+
+{# A flash message as `(kind, message)`, the kind being `success`, `warning` or `error`. #}
+{% macro flash(flash) %}{% if flash %}<div class="alert alert-{% if flash.0 == "error" %}danger{% else %}{{ flash.0 }}{% endif %} mb-4">{{ flash.1 }}</div>{% endif %}{% endmacro flash %}
+
+{# A size in bytes, in the largest fitting unit. #}
+{% macro bytes(value) %}{% if value >= 1048576 %}{% set mib = value / 1048576 %}{{ mib | round(precision=1) }} MiB{% elif value >= 1024 %}{% set kib = value / 1024 %}{{ kib | round(precision=1) }} KiB{% else %}{{ value }} B{% endif %}{% endmacro bytes %}
+
+{# Whether an IoT device answered the dealer's last check, with the time of its last answer. #}
+{% macro reachability(device) %}{% if not device.reachability %}<span class="badge badge-stopped" title="Not checked yet">unknown</span>{% elif device.reachability.reachable %}<span class="badge badge-brand">online</span>{% else %}<span class="badge badge-offline">offline</span>{% if device.reachability.last_seen %}<div class="text-dimmed small">last seen {{ self::timestamp(value=device.reachability.last_seen) }}</div>{% endif %}{% endif %}{% endmacro reachability %}

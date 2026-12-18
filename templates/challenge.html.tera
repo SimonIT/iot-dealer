@@ -8,10 +8,106 @@
 <section class="mb-4">
   <h1 class="page-title h2 mb-2">Challenge <span class="accent">#{{ challenge.id }}</span></h1>
   <span class="badge badge-brand">{{ challenge.num_iot_devices }} IoT device(s) per container</span>
+  {% if devices_online < challenge.num_iot_devices %}
+  <span class="badge badge-offline">⚠ {{ devices_online }} of {{ challenge.num_iot_devices }} devices online</span>
+  {% else %}
+  <span class="badge badge-brand">{{ devices_online }} device(s) online</span>
+  {% endif %}
 </section>
 
-<section class="paper p-4">
-  <h2 class="paper-title mb-3">Containers</h2>
+{% if devices_online < challenge.num_iot_devices %}
+<div class="alert alert-warning mb-4">
+  Only {{ devices_online }} of {{ challenge.num_iot_devices }} needed IoT devices are online. Starting containers without enough devices will not be fully functional.
+</div>
+{% endif %}
+
+{{ macros::flash(flash=flash) }}
+
+<section class="paper p-4 mb-4">
+  <h2 class="paper-title mb-3">Settings</h2>
+  <form class="row g-2 align-items-end" action="/challenge/{{ challenge.id }}/settings" method="post">
+    <div class="col-sm-9">
+      <label class="form-label" for="settings.num_iot_devices">IoT devices per container</label>
+      <input class="form-control" type="number" name="num_iot_devices" id="settings.num_iot_devices" min="1" value="{{ challenge.num_iot_devices }}" required>
+      <div class="form-text text-dimmed">Running containers keep their devices, containers started afterwards get the new number.</div>
+    </div>
+    <div class="col-sm-3">
+      <button type="submit" class="btn btn-brand w-100">Save</button>
+    </div>
+  </form>
+</section>
+
+<section class="paper p-4 mb-4">
+  <h2 class="paper-title mb-3">VM Programs</h2>
+  <p class="text-dimmed small">Each container's IoT devices are given these programs in order, as many devices per program as its count. Devices left over run none.</p>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Program</th>
+          <th>Size</th>
+          <th>Devices</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for assignment in assignments %}
+        <tr>
+          <td>{{ assignment.name }}</td>
+          <td class="mono">{{ macros::bytes(value=assignment.size) }}</td>
+          <td>
+            <form class="d-flex gap-2" action="/challenge/{{ challenge.id }}/payloads" method="post">
+              <input type="hidden" name="payload_id" value="{{ assignment.payload_id }}">
+              <input class="form-control form-control-sm" style="width: 6rem" type="number" name="count" aria-label="Devices running {{ assignment.name }}" min="1" value="{{ assignment.count }}" required>
+              <button type="submit" class="btn btn-subtle btn-sm">Save</button>
+            </form>
+          </td>
+          <td class="text-end">
+            <form action="/challenge/{{ challenge.id }}/payloads/{{ assignment.payload_id }}/delete" method="post">
+              <button type="submit" class="btn btn-subtle btn-sm">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="empty">The IoT devices run no program.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if payloads %}
+  <form class="row g-2 align-items-end" action="/challenge/{{ challenge.id }}/payloads" method="post">
+    <div class="col-sm-7">
+      <label class="form-label" for="assign.payload_id">Program</label>
+      <select class="form-select" name="payload_id" id="assign.payload_id" required>
+        {% for payload in payloads %}
+        <option value="{{ payload.id }}">{{ payload.name }} ({{ macros::bytes(value=payload.size) }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-2">
+      <label class="form-label" for="assign.count">Devices</label>
+      <input class="form-control" type="number" name="count" id="assign.count" min="1" max="{{ challenge.num_iot_devices }}" value="1" required>
+    </div>
+    <div class="col-sm-3">
+      <button type="submit" class="btn btn-brand w-100">Assign</button>
+    </div>
+  </form>
+  {% else %}
+  <div class="text-dimmed small">No programs uploaded yet. <a href="/add-payload">Upload one</a>.</div>
+  {% endif %}
+</section>
+
+<section class="paper p-4 mb-4">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <h2 class="paper-title mb-0">{% if all %}Containers{% else %}Running Containers{% endif %}</h2>
+    {% if all %}
+    <a class="btn btn-subtle btn-sm" href="/challenge/{{ challenge.id }}">Only running</a>
+    {% else %}
+    <a class="btn btn-subtle btn-sm" href="/challenge/{{ challenge.id }}?all=true">Show stopped too</a>
+    {% endif %}
+  </div>
   <div class="table-responsive">
     <table class="table table-hover align-middle">
       <thead>
@@ -30,7 +126,7 @@
         <tr>
           <td><a href="/container/{{ container.0.id }}">{{ container.0.id | truncate(length=12, end="") }}</a></td>
           <td>{{ container.0.team_name }}</td>
-          <td>{{ container.0.ip }}:{{ container.0.port }}</td>
+          <td>{% if ":" in container.0.ip %}[{{ container.0.ip }}]{% else %}{{ container.0.ip }}{% endif %}:{{ container.0.port }}</td>
           {% if instance and not container.0.stopped_at %}
           <td><span class="badge badge-brand">Running</span></td>
           {% else %}
@@ -41,11 +137,19 @@
         </tr>
         {% else %}
         <tr>
-          <td colspan="6" class="empty">No containers yet.</td>
+          <td colspan="6" class="empty">{% if all %}No containers yet.{% else %}No running containers.{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+</section>
+
+<section class="paper p-4">
+  <h2 class="paper-title mb-3">Remove Challenge</h2>
+  <form class="d-flex flex-wrap align-items-center justify-content-between gap-3" action="/challenge/{{ challenge.id }}/delete" method="post" {% set question = "Remove challenge #" ~ challenge.id ~ "?" %}onsubmit="return confirm({{ question | json_encode }})">
+    <div class="text-dimmed small">Running containers keep their devices until they stop, new containers of this challenge get no IoT devices. The programs stay uploaded.</div>
+    <button type="submit" class="btn btn-subtle">Remove</button>
+  </form>
 </section>
 {% endblock content %}

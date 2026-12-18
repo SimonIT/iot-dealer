@@ -55,21 +55,25 @@
     <table class="table table-hover align-middle">
       <thead>
         <tr>
+          <th>Status</th>
           <th>IP</th>
           <th>Name</th>
+          <th>Program</th>
           <th>Public Key</th>
         </tr>
       </thead>
       <tbody>
         {% for device in devices %}
         <tr>
+          <td>{{ macros::reachability(device=device) }}</td>
           <td>{{ device.ip | ip_encode }}</td>
           <td>{{ device.name }}</td>
+          <td>{% if device.vm %}<span class="{% if not device.vm.ok %}text-danger{% endif %}">{{ device.vm.message }}</span>{% else %}<span class="text-dimmed">-</span>{% endif %}</td>
           <td>{{ device.wg | base64_encode }}</td>
         </tr>
         {% else %}
         <tr>
-          <td colspan="3" class="empty">No IoT devices connected.</td>
+          <td colspan="5" class="empty">No IoT devices connected.</td>
         </tr>
         {% endfor %}
       </tbody>

@@ -1,0 +1,29 @@
+{% extends "base" %}
+
+{% block title %}Login{% endblock title %}
+
+{% block nav %}{% endblock nav %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-5">
+    <section class="paper p-4">
+      <h1 class="paper-title mb-2">Login</h1>
+      <p class="text-dimmed mb-4">Log in with your GZ::CTF admin account.</p>
+      {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+      <form action="/login" method="post">
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="mb-3">
+          <label class="form-label" for="login.user_name">User name or email</label>
+          <input class="form-control" type="text" name="user_name" id="login.user_name" value="{{ user_name }}" autocomplete="username" required autofocus>
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="login.password">Password</label>
+          <input class="form-control" type="password" name="password" id="login.password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-brand w-100">Login</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock content %}

@@ -11,27 +11,29 @@ edition = "2024"
 [dependencies]
 anyhow = "1.0.103"
 base64 = "0.22.1"
+blake2 = "0.11.0"
 ciborium = "0.2.2"
-coap = "0.29.0"
+coap = { version = "0.29.0", features = ["dtls"] }
 diesel = { version = "2", features = [
   "r2d2",
   "returning_clauses_for_sqlite_3_35",
   "sqlite",
 ] }
-diesel-async = "0.9.1"
 diesel_migrations = "2"
 dotenvy = "0.15"
+getrandom = "0.3"
+hex = "0.4"
 gzctf-server-api = { git = "https://github.com/SimonIT/GZCTF-Server-API-Rust.git" }
-ip_network = { git = "https://github.com/JakubOnderka/ip_network.git" }
+ipnet = "2.12.2"
 libsqlite3-sys = { version = "0.26.0", features = ["bundled"] }
 log = "0.4.33"
 minicbor = { version = "2.2.2", features = ["full"] }
-reqwest = { version = "*", features = ["cookies"]}
-rocket = "0.5.1"
+reqwest = { version = "0.13", features = ["cookies"] }
+rocket = { version = "0.5.1", features = ["secrets"] }
 serde = { version = "1.0.228", features = ["derive"] }
 tokio = { version = "^1.32", features = ["full"] }
-types = { path = "types", features = ["std"] }
-x25519-dalek = "3.0.0"
+types = { path = "types", features = ["std", "dtls"] }
+webrtc-dtls = "0.8.0"
 
 [dependencies.rocket_dyn_templates]
 version = "0.2.0"

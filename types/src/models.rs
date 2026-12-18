@@ -49,3 +49,44 @@ pub struct Container {
     pub team_id: i32,
     pub team_name: String,
 }
+
+/// A WebAssembly capsule (`.cwasm`) run on the IoT devices.
+#[derive(Queryable, Selectable, Serialize, Deserialize, PartialEq, Debug)]
+#[diesel(table_name = crate::schema::payloads)]
+pub struct Payload {
+    pub id: i32,
+    pub name: String,
+    pub data: Vec<u8>,
+}
+
+#[derive(Insertable)]
+#[diesel(table_name = crate::schema::payloads)]
+pub struct NewPayload {
+    pub name: String,
+    pub data: Vec<u8>,
+}
+
+/// Runs a payload on `count` of a challenge's IoT devices.
+#[derive(Queryable, Selectable, Insertable, Serialize, Deserialize, PartialEq, Debug)]
+#[diesel(table_name = crate::schema::challenge_payloads)]
+pub struct ChallengePayload {
+    pub challenge_id: i32,
+    pub payload_id: i32,
+    pub count: i32,
+}
+
+/// A player's WireGuard peer of a container, relayed by the dealer.
+#[derive(Queryable, Selectable, Serialize, Deserialize, PartialEq, Debug)]
+#[diesel(table_name = crate::schema::players)]
+pub struct Player {
+    pub id: i32,
+    pub container_id: String,
+    pub wg: Vec<u8>,
+}
+
+#[derive(Insertable)]
+#[diesel(table_name = crate::schema::players)]
+pub struct NewPlayer {
+    pub container_id: String,
+    pub wg: Vec<u8>,
+}

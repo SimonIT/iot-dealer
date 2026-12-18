@@ -1,2 +1,7 @@
 .env
 db.sqlite
+**/target/
+iot-device/
+.idea/
+.git/
+capsules/

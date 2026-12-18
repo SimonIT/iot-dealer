@@ -1,6 +1,14 @@
 // @generated automatically by Diesel CLI.
 
 diesel::table! {
+    challenge_payloads (challenge_id, payload_id) {
+        challenge_id -> Integer,
+        payload_id -> Integer,
+        count -> Integer,
+    }
+}
+
+diesel::table! {
     challenges (id) {
         id -> Integer,
         game_id -> Integer,
@@ -34,4 +42,31 @@ diesel::table! {
     }
 }
 
-diesel::allow_tables_to_appear_in_same_query!(challenges, containers, iot_devices,);
+diesel::table! {
+    payloads (id) {
+        id -> Integer,
+        name -> Text,
+        data -> Binary,
+    }
+}
+
+diesel::table! {
+    players (id) {
+        id -> Integer,
+        container_id -> Text,
+        wg -> Binary,
+    }
+}
+
+diesel::joinable!(challenge_payloads -> challenges (challenge_id));
+diesel::joinable!(players -> containers (container_id));
+diesel::joinable!(challenge_payloads -> payloads (payload_id));
+
+diesel::allow_tables_to_appear_in_same_query!(
+    challenge_payloads,
+    challenges,
+    containers,
+    iot_devices,
+    payloads,
+    players,
+);

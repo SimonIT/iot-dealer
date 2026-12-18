@@ -20,7 +20,7 @@ use coap_handler_implementations::{
 };
 use coap_message_utils::Error;
 use core::net::{IpAddr, Ipv4Addr, Ipv6Addr};
-use embassy_futures::join::join5;
+use embassy_futures::join::{join, join5};
 use embassy_futures::select::{Either, select};
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::signal::Signal;
@@ -56,12 +56,16 @@ static WG_COMMAND: Signal<CriticalSectionRawMutex, Command> = Signal::new();
 /// `initialize_handler`) adds to it.
 static VM_START: Signal<CriticalSectionRawMutex, ()> = Signal::new();
 
-/// Time source for boringtun, which panics on its first `Instant::now()` without one.
+/// Time source for boringtun. Uses SNTP wall-clock time when synchronized,
+/// falls back to monotonic uptime otherwise.
 struct ArielClock;
 
 impl WallClock for ArielClock {
     fn now(&mut self) -> ClockDuration {
-        ClockDuration::from_micros(ariel_os::time::Instant::now().as_micros())
+        let micros = ariel_os_sntp::now()
+            .unwrap_or_else(ariel_os::time::Instant::now)
+            .as_micros();
+        ClockDuration::from_micros(micros)
     }
 }
 

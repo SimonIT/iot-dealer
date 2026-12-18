@@ -1,0 +1,30 @@
+{% extends "base" %}
+{% import "macros" as forms %}
+
+{% block title %}Upload Program{% endblock title %}
+
+{% block content %}
+<a class="back-link d-inline-block mb-3" href="/payloads">&larr; VM Programs</a>
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <section class="paper p-4">
+      <h1 class="paper-title mb-4">Upload VM Program</h1>
+      {{ forms::form_errors(form=form) }}
+      <form action="/add-payload" method="post" enctype="multipart/form-data">
+        <div class="mb-3">
+          <label class="form-label" for="payload.program">Program</label>
+          <input class="form-control{{ forms::invalid(form=form, name="program") }}" type="file" name="program" id="payload.program" accept=".cwasm" required>
+          <div class="form-text text-dimmed">A precompiled WebAssembly capsule (<code>.cwasm</code>), up to {{ max_size }}.</div>
+          {{ forms::errors(form=form, name="program") }}
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="payload.name">Name</label>
+          <input class="form-control{{ forms::invalid(form=form, name="name") }}" type="text" name="name" id="payload.name" value="{{ forms::value(form=form, name="name") }}" placeholder="File name">
+          {{ forms::errors(form=form, name="name") }}
+        </div>
+        <button type="submit" class="btn btn-brand w-100">Upload Program</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock content %}

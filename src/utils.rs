@@ -6,6 +6,24 @@ use gzctf_server_api::models::ContainerInstanceModel;
 use log::error;
 use rocket::http::Status;
 use rocket_dyn_templates::Template;
+use std::net::IpAddr;
+
+/// The octets of `ip`, as the IP addresses are stored in the database.
+pub(crate) fn ip_to_bytes(ip: IpAddr) -> Vec<u8> {
+    match ip {
+        IpAddr::V4(ipv4) => ipv4.octets().to_vec(),
+        IpAddr::V6(ipv6) => ipv6.octets().to_vec(),
+    }
+}
+
+/// The IP address stored as `bytes` in the database.
+pub(crate) fn bytes_to_ip(bytes: &[u8]) -> Option<IpAddr> {
+    match bytes.len() {
+        4 => Some(IpAddr::from(<[u8; 4]>::try_from(bytes).unwrap())),
+        16 => Some(IpAddr::from(<[u8; 16]>::try_from(bytes).unwrap())),
+        _ => None,
+    }
+}
 
 pub fn convert_error<T>(e: Error<T>) -> std::result::Result<Template, Status> {
     let status = match e {

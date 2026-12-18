@@ -1,4 +1,5 @@
 {% extends "base" %}
+{% import "macros" as macros %}
 
 {% block title %}Game {{ game_id }}{% endblock title %}
 
@@ -8,6 +9,8 @@
   <h1 class="page-title h2 mb-0">Game <span class="accent">#{{ game_id }}</span></h1>
   <a href="/game/{{ game_id }}/add-challenge" class="btn btn-brand">Add Challenge</a>
 </section>
+
+{{ macros::flash(flash=flash) }}
 
 <section>
   <h2 class="paper-title mb-3">Challenges</h2>

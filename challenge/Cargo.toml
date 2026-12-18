@@ -5,14 +5,23 @@ edition = "2024"
 
 [dependencies]
 base64 = "0.23.1"
+boringtun = { git = "https://github.com/SimonIT/boringtun.git", branch = "no_std", features = [
+  "device",
+] }
 ciborium = "0.2.2"
-coap = { git = "https://github.com/Covertness/coap-rs.git" }
+coap = { git = "https://github.com/Covertness/coap-rs.git", features = ["dtls"] }
 coap-lite = "0.13.3"
 gethostname = "1.1.0"
+hex = "0.4"
+getrandom = "0.3"
+gzctf-server-api = { git = "https://github.com/SimonIT/GZCTF-Server-API-Rust.git" }
 ipnet = "2.12.1"
 log = "0.4.33"
-rocket = { version = "0.5.1", features = ["json"] }
-types = { path = "../types", features = ["std"] }
+reqwest = { version = "0.13", features = ["cookies"] }
+rocket = { version = "0.5.1", features = ["json", "secrets"] }
+socket2 = "0.6.5"
+types = { path = "../types", features = ["std", "dtls"] }
+webrtc-dtls = "0.8.0"
 wg_config_file = { git = "https://github.com/SimonIT/wg_config_file.git", features = [
   "ipnet",
   "wg-quick",

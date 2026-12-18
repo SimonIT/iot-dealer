@@ -1,0 +1,28 @@
+{% extends "base" %}
+
+{% block title %}Anmelden · IoT::Dealer{% endblock title %}
+
+{% block content %}
+    <main class="container py-5">
+      <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-5">
+          <section class="paper p-4">
+            <h1 class="paper-title mb-2">Anmelden</h1>
+            <p class="text-dimmed mb-4">Melde dich mit deinem GZ::CTF-Konto an. Nur Mitglieder des Teams dieser Challenge haben Zugang.</p>
+            {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+            <form action="/login" method="post">
+              <div class="mb-3">
+                <label class="form-label" for="login.user_name">Benutzername oder E-Mail</label>
+                <input class="form-control" type="text" name="user_name" id="login.user_name" value="{{ user_name }}" autocomplete="username" required autofocus>
+              </div>
+              <div class="mb-4">
+                <label class="form-label" for="login.password">Passwort</label>
+                <input class="form-control" type="password" name="password" id="login.password" autocomplete="current-password" required>
+              </div>
+              <button type="submit" class="btn btn-brand w-100">Anmelden</button>
+            </form>
+          </section>
+        </div>
+      </div>
+    </main>
+{% endblock content %}

@@ -10,7 +10,7 @@
     <section class="paper p-4">
       <h1 class="paper-title mb-4">Add Challenge</h1>
       {{ forms::form_errors(form=form) }}
-      <form method="post">
+      <form method="post" enctype="multipart/form-data">
         {% set selected = forms::value(form=form, name="id") %}
         <div class="mb-3">
           <label class="form-label" for="challenge.id">Challenge</label>
@@ -26,8 +26,56 @@
           <input class="form-control{{ forms::invalid(form=form, name="num_iot_devices") }}" type="number" min="1" name="num_iot_devices" id="challenge.num_iot_devices" value="{{ forms::value(form=form, name="num_iot_devices") }}" required>
           {{ forms::errors(form=form, name="num_iot_devices") }}
         </div>
+        <fieldset class="mb-4">
+          <legend class="form-label fs-6 mb-1">VM programs</legend>
+          <p class="form-text text-dimmed mt-0 mb-2">How many of each container's IoT devices run each program. Choose existing programs, upload new ones, or both. Devices left over run none.</p>
+          {% for payload in payloads %}
+          {% set field = "programs[" ~ payload.id ~ "]" %}
+          {# `form.values[field]` would read the brackets as a path, `get` takes the key as is. #}
+          {% set count = form.values | get(key=field, default=["0"]) | first %}
+          <div class="row g-2 align-items-center mb-2">
+            <label class="col-8 col-form-label text-truncate" for="challenge.program.{{ payload.id }}">{{ payload.name }} <span class="text-dimmed small mono">{{ forms::bytes(value=payload.size) }}</span></label>
+            <div class="col-4">
+              <input class="form-control{{ forms::invalid(form=form, name="programs") }}" type="number" min="0" name="{{ field }}" id="challenge.program.{{ payload.id }}" value="{{ count }}" required>
+            </div>
+          </div>
+          {% endfor %}
+          <div id="uploads">
+            <div class="row g-2 align-items-center mb-2 upload-row">
+              <div class="col-8">
+                <input class="form-control{{ forms::invalid(form=form, name="programs") }}" type="file" name="uploads[0].program" accept=".cwasm" aria-label="New program">
+              </div>
+              <div class="col-4">
+                <input class="form-control{{ forms::invalid(form=form, name="programs") }}" type="number" min="0" name="uploads[0].count" value="0" aria-label="Devices running the new program">
+              </div>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <span class="form-text text-dimmed mt-0">New programs: <code>.cwasm</code>, up to {{ max_size }} in total.{% if form.values %} Files have to be chosen again.{% endif %}</span>
+            <button type="button" class="btn btn-subtle btn-sm" id="add-upload">Add another program</button>
+          </div>
+          {% if form.errors["programs"] %}
+          {% for error in form.errors["programs"] %}
+          <div class="invalid-feedback d-block">{{ error.msg }}</div>
+          {% endfor %}
+          {% endif %}
+        </fieldset>
         <button type="submit" class="btn btn-brand w-100">Add Challenge</button>
       </form>
+      <script>
+        // Each row needs its own index, so `uploads[n].program` and `uploads[n].count` belong
+        // together.
+        document.getElementById("add-upload").addEventListener("click", () => {
+          const uploads = document.getElementById("uploads");
+          const row = uploads.querySelector(".upload-row").cloneNode(true);
+          const index = uploads.children.length;
+          for (const input of row.querySelectorAll("input")) {
+            input.name = input.name.replace(/^uploads\[\d+\]/, `uploads[${index}]`);
+            input.value = input.type === "number" ? "0" : "";
+          }
+          uploads.append(row);
+        });
+      </script>
     </section>
   </div>
 </div>
